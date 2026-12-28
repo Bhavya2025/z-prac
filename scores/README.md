@@ -1,6 +1,6 @@
-# Z-Prac score log
+# Public Z-Prac score log
 
-Open a month such as `2026-12.csv` to see the timed scores for that month. The first file appears when Chrome backs up a completed game.
+These are Bhavya2025’s timed Zetamac results. Open a month such as `2026-12.csv` to see the timed scores for that month. The first file appears when Chrome backs up a completed game.
 
 | Column | Meaning |
 | --- | --- |

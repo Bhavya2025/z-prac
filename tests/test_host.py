@@ -18,7 +18,7 @@ def score(i=1):
 
 def repo(**extras):
     return {"viewer": {"login": "Bhavya2025"}, "node": {
-        "nameWithOwner": host.REPO, "isPrivate": True, "isArchived": False,
+        "nameWithOwner": host.REPO, "visibility": "PUBLIC", "isArchived": False,
         "defaultBranchRef": {"id": "id", "name": "main", "target": {"oid": "head"}},
         "m0": None, "m1": None, **extras}}
 
@@ -56,10 +56,11 @@ class Backup(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 host.backup([dict(score(), score=1)])
 
-    def test_private_repo_and_main_branch_required(self):
+    def test_public_repo_owner_and_main_branch_required(self):
         other = repo()
         other["viewer"]["login"] = "someone_else"
-        for data in [other, repo(isPrivate=False), repo(isArchived=True), repo(nameWithOwner="other/z-prac"),
+        for data in [other, repo(visibility="PRIVATE"), repo(visibility="INTERNAL"), repo(isArchived=True),
+                     repo(nameWithOwner="other/z-prac"),
                      repo(defaultBranchRef={"name":"dev"}), repo(m0={"text":"partial","isTruncated":True}),
                      repo(m0={"text":"custom header","isTruncated":False})]:
             with patch.object(host,"api",return_value=data), patch.object(host,"commit") as commit:

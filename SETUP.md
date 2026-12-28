@@ -1,8 +1,10 @@
 # Z-Prac for Chrome
 
+**The score log is public.** The helper publishes only for the configured owner. Anyone else can review the code and run the tracker locally without installing the helper.
+
 ## Update on this Mac
 
-Finish any active round. Open `chrome://extensions` in the Chrome profile you play in, turn on **Developer mode** and click the circular **Reload** button on the existing tracker. Accept the new permission to communicate with the Mac helper if Chrome asks. If Chrome disabled the extension after the update, enable it again. Confirm the name is **Z-Prac** and the version is **3.0.0**. Refresh any open Zetamac and tracker tabs.
+Finish any active round. Open `chrome://extensions` in the Chrome profile you play in, turn on **Developer mode** and click the circular **Reload** button on the existing tracker. Accept the new permission to communicate with the Mac helper if Chrome asks. If Chrome disabled the extension after the update, enable it again. Confirm the name is **Z-Prac** and the version is **3.0.1**. Refresh any open Zetamac and tracker tabs.
 
 Keep the existing extension installed. Removing it can erase its detailed local history. The extension ID stays the same through this upgrade.
 
@@ -10,18 +12,18 @@ Keep the existing extension installed. Removing it can erase its detailed local 
 
 ## First install on a new Mac
 
-1. This personal build uses the GitHub CLI at `/opt/homebrew/bin/gh` and `/usr/bin/python3`. Sign in to GitHub CLI as the owner of this private repository.
+1. This personal build uses the GitHub CLI at `/opt/homebrew/bin/gh` and `/usr/bin/python3`. The helper requires the GitHub CLI account that owns `Bhavya2025/z-prac`.
 2. Extract the project if needed. Run `mac/install.command` once to register the helper for this Chrome extension. The helper only runs when Chrome requests a backup.
 3. Open `chrome://extensions`, enable **Developer mode**, select **Load unpacked** and choose the **extension** folder containing `manifest.json`. Keep that folder in place.
 4. Pin **Z-Prac** in the Chrome toolbar. Refresh any existing [Zetamac](https://arithmetic.zetamac.com/) tabs before playing.
 
-## Daily backup
+## Public daily scores
 
-Z-Prac imports your existing timed scores into the private [GitHub score log](scores/) on first activation. After that it groups new scores into one commit at local midnight. If Chrome is closed or your Mac is asleep, the pending batch runs when Chrome is available again. The popup shows the queue, next backup or last successful backup.
+On first activation, the owner’s Mac helper publishes existing timed scores to the [public GitHub score log](scores/). After that it groups new scores into one commit at local midnight. If Chrome is closed or your Mac is asleep, the pending batch runs when Chrome is available again. The popup shows the queue, next backup or last successful backup.
 
-Only the local day, score, duration, enabled operations and a random round ID go to GitHub. Guesses, exact question times, detailed settings, goals and redo attempts stay in this profile. Anyone you give access to this repository can read the score log.
+Only the local day, score, duration, enabled operations and a random round ID go to GitHub. Guesses, exact question times, detailed settings, goals and redo attempts stay in this profile. Anyone can read or copy the published scores and their commit history.
 
-If the network or login fails, queued scores remain in Chrome. Z-Prac retries in an hour. You can also use **Retry** in the popup. If the helper is missing, run `mac/install.command` again. If the repository has been renamed, made public or archived, the helper stops before writing. Backups do not restore individual questions or sync Chrome profiles.
+If the network or login fails, queued scores remain in Chrome. Z-Prac retries in an hour. You can also use **Retry** in the popup. If the helper is missing, run `mac/install.command` again. If the repository has been renamed, made private or archived, the helper stops before writing. Backups do not restore individual questions or sync Chrome profiles.
 
 ## After playing
 

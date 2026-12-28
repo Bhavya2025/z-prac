@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Append batches of timed scores to one private GitHub repository."""
+"""Append batches of timed scores to the owner's public Z-Prac log."""
 import base64
 import json
 import struct
@@ -17,7 +17,7 @@ HEADER = "Date,Score,Seconds,Operations,Round ID"
 QUERY = """query($id:ID!) {
   viewer { login }
   node(id:$id) { ... on Repository {
-    nameWithOwner isPrivate isArchived defaultBranchRef { id name target { oid } }
+    nameWithOwner visibility isArchived defaultBranchRef { id name target { oid } }
     MONTHS
   } }
 }"""
@@ -44,9 +44,9 @@ def snapshot(months):
               for i, month in enumerate(months)]
     data = api(QUERY.replace("MONTHS", "\n".join(fields)), {"id": REPO_ID})
     repo = data["node"]
-    if (not repo or repo["isPrivate"] is not True or repo["isArchived"]
+    if (not repo or repo["visibility"] != "PUBLIC" or repo["isArchived"]
             or repo["nameWithOwner"] != REPO or data["viewer"]["login"] != REPO.split("/")[0]):
-        raise RuntimeError("Check the private repo and GitHub account.")
+        raise RuntimeError("Check the public Z-Prac repo and GitHub account.")
     ref = repo["defaultBranchRef"]
     if not ref or ref["name"] != "main":
         raise RuntimeError("Check the main branch.")
@@ -137,7 +137,7 @@ def main():
     except (OSError, subprocess.TimeoutExpired):
         result = {"ok": False, "error": "Check GitHub CLI on this Mac."}
     except Exception:
-        result = {"ok": False, "error": "Could not verify the scores or private log."}
+        result = {"ok": False, "error": "Could not verify the scores or public log."}
     raw = json.dumps(result).encode()
     sys.stdout.buffer.write(struct.pack("=I", len(raw)) + raw)
 

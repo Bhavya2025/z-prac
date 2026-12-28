@@ -13,7 +13,7 @@ hosts.mkdir(parents=True, exist_ok=True)
 path = helper / "host.py"
 shutil.copyfile(Path(__file__).with_name("host.py"), path)
 path.chmod(0o700)
-manifest = {"name": "com.bhavya.z_prac", "description": "Back up Z-Prac scores to private GitHub",
+manifest = {"name": "com.bhavya.z_prac", "description": "Publish timed scores to the public Z-Prac GitHub log",
             "path": str(path), "type": "stdio", "allowed_origins": [ORIGIN]}
 target = hosts / "com.bhavya.z_prac.json"
 target.write_text(json.dumps(manifest, indent=2) + "\n")

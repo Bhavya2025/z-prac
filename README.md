@@ -2,7 +2,7 @@
 
 A personal Chrome extension for [Zetamac](https://arithmetic.zetamac.com/). Play as usual. Open **Review round** to inspect your answers or **Progress** to compare scores over time.
 
-[Score log](scores/) · [Setup and usage](SETUP.md) · [Extension](extension/)
+[Public score log](scores/) · [Setup and usage](SETUP.md) · [Extension](extension/)
 
 ## Practice
 
@@ -11,13 +11,13 @@ A personal Chrome extension for [Zetamac](https://arithmetic.zetamac.com/). Play
 - Compare matching rounds by score, solve time, first-try rate and mistakes. The green line shows a rolling ten-round average.
 - Set a target, then pick a second on the pace graph to inspect the question you were solving.
 
-## Daily score log
+## Public daily score log
 
-The first backup includes the timed scores already in this Chrome profile. New scores are batched at local midnight. If Chrome is closed, the next launch catches up. No new scores means no commit.
+This is Bhavya2025’s public practice log. The first upload includes existing timed scores from the owner’s Chrome profile. New scores are grouped into one commit at local midnight. If Chrome is closed, the next launch catches up. No new scores means no commit.
 
 Each [monthly CSV](scores/) contains the local date, score, timer, operations and a random round ID that prevents duplicates. **Exact guesses, equations, question timings, number ranges, goals and redos stay in Chrome.** This is a one-way score log. It cannot restore the detailed practice history.
 
-The Mac helper uses the current GitHub CLI login and checks the account and private repository before writing. There is no GitHub token in the extension.
+The Mac helper uses the current GitHub CLI login. Only the configured owner can publish to this log. The helper checks the account, repository ID, public visibility and branch before writing. There is no GitHub token in the extension.
 
 ## Tests
 
