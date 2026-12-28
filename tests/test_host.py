@@ -1,0 +1,93 @@
+import base64
+import json
+import sys
+import struct
+import subprocess
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "mac"))
+import host
+
+
+def score(i=1):
+    return dict(id=f"353bc7fa-334c-4e13-8f01-{i:012d}", day="2026-02-01",
+                score=42, seconds=120, ops="+−×÷")
+
+
+def repo(**extras):
+    return {"viewer": {"login": "Bhavya2025"}, "node": {
+        "nameWithOwner": host.REPO, "isPrivate": True, "isArchived": False,
+        "defaultBranchRef": {"id": "id", "name": "main", "target": {"oid": "head"}},
+        "m0": None, "m1": None, **extras}}
+
+
+class Backup(unittest.TestCase):
+    def test_one_commit_across_months(self):
+        second = dict(score(2), score=0, day="2026-03-02", seconds=30, ops="+")
+        with patch.object(host, "api", side_effect=[repo(), {"createCommitOnBranch": {"commit": {"oid": "new"}}}]) as api:
+            self.assertEqual(host.backup([score(), second, score()]), 2)
+            self.assertEqual(api.call_count, 2)
+            query, variables = api.call_args_list[0].args
+            self.assertEqual(variables, {"id": host.REPO_ID})
+            self.assertIn("main:scores/2026-02.csv", query)
+            mutation = api.call_args.args[1]["input"]
+            self.assertEqual(mutation["expectedHeadOid"], "head")
+            self.assertEqual(mutation["branch"], {"id": "id"})
+            self.assertEqual(mutation["message"]["headline"], "Log 2 Zetamac scores")
+            files = {item["path"]: base64.b64decode(item["contents"]).decode()
+                     for item in mutation["fileChanges"]["additions"]}
+            self.assertEqual(set(files), {"scores/2026-02.csv", "scores/2026-03.csv"})
+            self.assertEqual(files["scores/2026-03.csv"], host.HEADER+"\n2026-03-02,0,30,Add,"+second["id"]+"\n")
+
+    def test_retry_after_lost_reply_does_not_duplicate(self):
+        with patch.object(host, "api", return_value=repo()) as api, patch.object(host, "commit") as commit:
+            host.backup([score()])
+            content = commit.call_args.args[1]["scores/2026-02.csv"]
+            api.return_value = repo(m0={"text": content, "isTruncated": False})
+            self.assertEqual(host.backup([score()]), 0)
+            commit.assert_called_once()
+            self.assertEqual(host.backup([score(), score(2)]), 1)
+            updated = commit.call_args.args[1]["scores/2026-02.csv"]
+            self.assertTrue(updated.startswith(content))
+            self.assertEqual(updated.count(score()["id"]), 1)
+            self.assertEqual(len(updated.splitlines()), 3)
+            with self.assertRaises(RuntimeError):
+                host.backup([dict(score(), score=1)])
+
+    def test_private_repo_and_main_branch_required(self):
+        other = repo()
+        other["viewer"]["login"] = "someone_else"
+        for data in [other, repo(isPrivate=False), repo(isArchived=True), repo(nameWithOwner="other/z-prac"),
+                     repo(defaultBranchRef={"name":"dev"}), repo(m0={"text":"partial","isTruncated":True}),
+                     repo(m0={"text":"custom header","isTruncated":False})]:
+            with patch.object(host,"api",return_value=data), patch.object(host,"commit") as commit:
+                with self.assertRaises(RuntimeError):
+                    host.backup([score()])
+                commit.assert_not_called()
+
+    def test_no_extra_fields_or_untrusted_values(self):
+        with patch.object(host, "api") as api:
+            for extra in [dict(guesses=["22"]), dict(splits=[]), dict(started=1111), dict(redo={}),
+                          dict(id="../../files"), dict(day="2026-02-30"), dict(score=True), dict(score=-1),
+                          dict(seconds=99), dict(ops="=SUM()"), dict(ops="++")]:
+                with self.assertRaises(ValueError):
+                    host.backup([dict(score(), **extra)])
+            with self.assertRaises(ValueError):
+                host.handle(host.ORIGIN, {"action":"backup","scores":[score()],"path":"README.md"})
+            with self.assertRaises(ValueError):
+                host.handle("chrome-extension://other/", {"action":"check"})
+            api.assert_not_called()
+
+    def test_native_protocol_rejects_wrong_origin(self):
+        msg = json.dumps({"action":"check"}).encode()
+        result = subprocess.run([sys.executable,host.__file__,"https://example.org"],
+                                input=struct.pack("=I",len(msg))+msg,capture_output=True,check=True)
+        length, = struct.unpack("=I",result.stdout[:4])
+        self.assertEqual(length,len(result.stdout)-4)
+        self.assertEqual(json.loads(result.stdout[4:])["ok"],False)
+
+
+if __name__ == "__main__":
+    unittest.main()

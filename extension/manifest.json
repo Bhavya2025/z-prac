@@ -1,0 +1,41 @@
+{
+  "manifest_version": 3,
+  "name": "Z-Prac • Zetamac tracker",
+  "version": "3.0.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAt+RjpTr4fjx90GRealMTHuQW5hMaMm4CCIxkpGCNFiNTQnEJphQlPeX2Xt1+Q2kBQZ48a7Jr8lzZ578MSW/j6saDwI5qyK2joO/g48gxCra1BiYKMG6fZltOt1R1lVtymgX1RHgZZncAlwC4RDx8UpgMTnIALKzWAchy6tRTBuNiqK78FRwtF3GBThZxOi/OUD556IiRpj7/XXRf8ifNzOSNSsu/ThTSQQQllWFZss2SE/rMZmSsVrnC9tT8M/fg7NhVZkszDJDQ60eDfiL9O4rylWERkMk+XvE1ufb20jfRfd+ZGJwr/rNzXsB3X3N83FO32t8GFzfhdJuG6o5a7wIDAQAB",
+  "description": "Track Zetamac rounds, analyze your pace and practice mistakes. Back up timed scores daily to your private GitHub repository.",
+  "icons": {
+    "16": "16.png",
+    "32": "32.png",
+    "48": "48.png",
+    "128": "128.png"
+  },
+  "action": {
+    "default_title": "Z-Prac",
+    "default_popup": "popup.html"
+  },
+  "permissions": [
+    "storage",
+    "unlimitedStorage",
+    "alarms",
+    "nativeMessaging"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://arithmetic.zetamac.com/game*"
+      ],
+      "js": [
+        "stats.js",
+        "round.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+  }
+}

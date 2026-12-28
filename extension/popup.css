@@ -1,0 +1,38 @@
+:root { color:#132342; background:white; font:14px/1.45 system-ui,sans-serif; font-variant-numeric:tabular-nums }
+* { box-sizing:border-box }
+body { font:inherit; width:360px; margin:0; padding:17px 20px 15px }
+@media (max-width:359px) { body { width:100vw; padding-inline:13px } }
+h1,h2,p { margin:0 }
+h1,.row,.action,#trend { display:flex; align-items:center; gap:9px }
+.row { justify-content:space-between }
+header { padding-bottom:14px; border-bottom:1px solid #dde4ef }
+h1 { font-size:20px; letter-spacing:-.8px }
+a { color:#1846c9; font-weight:650; text-decoration:none }
+a:hover { text-decoration:underline }
+:focus-visible { outline:3px solid #164bcc; outline-offset:3px }
+section,#loading { margin:17px 0 }
+h2 { font-size:17px; letter-spacing:-.45px }
+p,.stats,#profile { color:#526179 }
+p { margin-top:6px }
+#profile { font-weight:600 }
+.stats { margin:6px 0 10px; font-size:13px; align-items:flex-end }
+b,strong { color:#132342 }
+b { font-size:42px; letter-spacing:-2px; line-height:1.15 }
+strong { display:block; font-size:18px; margin-top:1px }
+#trend { height:56px; align-items:flex-end; gap:4px; border-bottom:1px solid #b3c5e1 }
+#trend i { background:#91aff7; flex:1; max-width:70px; border-radius:3px 3px 0 0 }
+#trend i:last-child { background:#2155ec }
+#caption,.privacy { font-size:12px }
+#result { margin-bottom:9px }
+.actions { margin-top:16px }
+.action { flex:1; justify-content:center; text-align:center; font-size:14px; padding:10px 4px; border:1px solid #c9d5ea; border-radius:9px }
+.action:hover { background:#f1f5ff; text-decoration:none }
+.primary { color:white; background:#2051e5; border-color:#2051e5 }
+.primary:hover { background:#153fbf }
+footer { margin-top:16px; padding-top:12px; border-top:1px solid #dde4ef; font-size:13px }
+footer span { color:#14644e; font-weight:600; font-size:12px }
+#backup { color:#253856; margin-top:5px }
+#backup.error { color:#93370f }
+#retry { background:white; color:#1846c9; border:1px solid #c9d5ea; border-radius:7px; font:600 13px system-ui; padding:5px 10px; cursor:pointer }
+.privacy { margin-top:4px }
+[hidden] { display:none !important }

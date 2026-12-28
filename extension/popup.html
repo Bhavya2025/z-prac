@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Z-Prac · Zetamac</title>
+  <link rel="stylesheet" href="popup.css">
+  <script src="stats.js" defer></script>
+  <script src="popup.js" defer></script>
+</head>
+<body>
+  <header class="row">
+    <h1><img src="32.png" width="25" height="25" alt="">Z-Prac</h1>
+    <nav class="row" id="history" hidden><a href="review.html" target="_blank">History</a>
+      <a href="progress.html" target="_blank">Progress</a></nav>
+  </header>
+  <main>
+    <p id="loading" role="status">Opening saved rounds…</p>
+    <section id="empty" hidden>
+      <h2>Ready for your first round</h2>
+      <p>Finish a timed game on Zetamac. Your score, question times and mistakes will appear here.</p>
+    </section>
+    <section id="result" hidden>
+      <div class="row"><h2>Latest round</h2><span id="profile"></span></div>
+      <div class="row stats">
+        <div><b id="score"></b> solved</div>
+        <div>Avg. time<strong id="pace"></strong></div>
+        <div>Best score<strong id="best"></strong></div>
+      </div>
+      <a id="trend" href="progress.html" target="_blank" title="Explore progress"></a>
+      <p id="caption"></p>
+      <div class="row actions">
+        <a class="action" id="review" target="_blank">Review round</a>
+        <a class="action primary" id="redo" target="_blank" hidden></a>
+      </div>
+    </section>
+    <a id="play" class="action primary" href="https://arithmetic.zetamac.com/" target="_blank" rel="noopener">Play Zetamac</a>
+    <footer>
+      <div class="row">
+        <a href="https://github.com/Bhavya2025/z-prac/tree/main/scores" target="_blank" rel="noopener">Private GitHub log ↗</a>
+        <span>Daily backup</span>
+      </div>
+      <div class="row">
+        <p id="backup" role="status">Checking scores…</p>
+        <button id="retry" hidden>Retry</button>
+      </div>
+      <p class="privacy">Guesses and question times stay in Chrome.</p>
+    </footer>
+  </main>
+</body>
+</html>

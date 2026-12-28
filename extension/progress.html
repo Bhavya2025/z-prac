@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Progress · Z-Prac</title>
+  <link rel="icon" href="32.png">
+  <link rel="stylesheet" href="review.css">
+  <link rel="stylesheet" href="graph.css">
+  <link rel="stylesheet" href="progress.css">
+  <script src="stats.js" defer></script>
+  <script src="insights.js" defer></script>
+  <script src="graph.js" defer></script>
+  <script src="progress.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="wrap row">
+      <a class="brand" href="review.html"><img src="32.png" width="30" height="30" alt="">Z-Prac</a>
+      <nav class="tabs" aria-label="Practice reports"><a id="return" href="review.html">Round review</a><a href="progress.html" aria-current="page">Progress</a></nav>
+      <span class="privacy">Answers stay in Chrome</span>
+      <a href="https://arithmetic.zetamac.com/" class="button" target="_blank" rel="noopener">Play Zetamac</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <p id="notice" role="status">Opening progress…</p>
+    <div id="data" hidden>
+      <div class="row top">
+        <div><h1>Progress</h1><p id="context"></p></div>
+        <div class="controls">
+          <label>Round settings<select id="setup"></select></label>
+          <label>Period<select id="range">
+            <option value="last10">Last 10 rounds</option>
+            <option value="last30" selected>Last 30 rounds</option>
+            <option value="last100">Last 100 rounds</option>
+            <option value="days7">Last 7 days</option>
+            <option value="days30">Last 30 days</option>
+            <option value="all">All rounds</option>
+          </select></label>
+        </div>
+      </div>
+      <p id="none" class="panel" hidden>No timed rounds in this period. Choose a longer range to see earlier scores.</p>
+      <div id="dashboard">
+        <dl class="panel metrics">
+          <div><dt>Avg. score</dt><dd><span id="avg"></span><small id="change"></small></dd></div>
+          <div><dt>Best score</dt><dd><span id="bestScore"></span><small id="bestDate"></small></dd></div>
+          <div><dt>First try</dt><dd><span id="rate"></span><small id="clean"></small></dd></div>
+          <div><dt>Avg. solve time</dt><dd><span id="speed"></span><small id="volume"></small></dd></div>
+        </dl>
+        <div class="overview">
+          <section class="panel performance">
+            <div class="row">
+              <h2 id="chartTitle">Score trend</h2>
+              <div class="filter" id="metric" role="group" aria-label="Chart metric">
+                <button value="score" aria-pressed="true">Score</button>
+                <button value="time" aria-pressed="false">Solve time</button>
+                <button value="first" aria-pressed="false">First try</button>
+                <button value="mistakes" aria-pressed="false">Mistakes</button>
+              </div>
+            </div>
+            <div class="graph-legend">
+              <span class="main-line" id="seriesLabel">Score</span>
+              <span class="compare-line" id="rollingLabel">10-round average</span>
+            </div>
+            <div id="timeline"></div>
+            <div class="row inspect">
+              <div><strong id="value"></strong><small id="when"></small></div>
+              <a id="detail">View round</a>
+            </div>
+            <p id="legendNote"></p>
+          </section>
+          <aside>
+            <section class="panel goal">
+              <div class="row"><h2>Score goal</h2><button id="edit">Edit</button></div>
+              <div id="targetView">
+                <div class="target"><b id="recentAvg"></b> / <span id="goal"></span></div>
+                <div class="meter"><i id="fill"></i></div>
+                <p id="goalDescription"></p>
+                <p id="goalHint"></p>
+              </div>
+              <form id="editor" hidden>
+                <label>Target score<input type="number" id="target" min="1" max="9999" required></label>
+                <button class="button primary">Save</button>
+                <button id="cancel" type="button">Cancel</button>
+              </form>
+              <p role="alert" id="saveError" hidden>Couldn’t save this goal. Try again.</p>
+            </section>
+            <section class="panel consistency">
+              <h2>Consistency</h2>
+              <dl>
+                <div><dt>Best 10 avg.</dt><dd id="rollingBest"></dd></div>
+                <div><dt>Score spread</dt><dd id="spreadValue"></dd></div>
+                <div><dt>Rounds at goal</dt><dd id="atGoal"></dd></div>
+              </dl>
+              <p>Spread is the standard deviation of scores. Smaller means steadier.</p>
+            </section>
+          </aside>
+        </div>
+        <p id="loading" role="status">Reading question times…</p>
+        <div id="deep" hidden>
+          <div class="overview">
+            <section class="panel op-review">
+              <h2>Speed and accuracy by operation</h2>
+              <p id="sample"></p>
+              <table><thead><tr><th>Operation</th><th>Solved</th><th>First try</th><th>Avg. time</th><th>Fixing mistakes</th></tr></thead>
+                <tbody id="types"></tbody>
+              </table>
+            </section>
+            <section class="panel phases">
+              <h2>Where time went</h2>
+              <p id="phaseSample"></p>
+              <div class="stack" aria-hidden="true"></div>
+              <dl id="components"></dl>
+            </section>
+          </div>
+          <section class="panel costly">
+            <div class="row">
+              <div><h2>Longest corrections</h2><p>Longest time per question from the first wrong entry or edit to the correct answer.</p></div>
+              <div class="row drill-tools"><select id="operation" aria-label="Filter corrections by operation"></select>
+                <a class="button primary" id="drill" hidden></a>
+              </div>
+            </div>
+            <p id="perfect" hidden>No timed corrections in this selection.</p>
+            <table id="hard"><thead><tr><th>Question</th><th>What you typed</th><th>Fix time</th><th>Total time</th><th>Round</th></tr></thead>
+              <tbody id="costs"></tbody>
+            </table>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

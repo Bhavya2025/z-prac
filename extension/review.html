@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Round review · Z-Prac</title>
+  <link rel="icon" href="32.png">
+  <link rel="stylesheet" href="review.css">
+  <script src="stats.js" defer></script>
+  <link rel="stylesheet" href="graph.css">
+  <script src="insights.js" defer></script>
+  <script src="graph.js" defer></script>
+  <script src="review.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="wrap row">
+      <a class="brand" href="review.html"><img src="32.png" width="30" height="30" alt="">Z-Prac</a>
+      <nav class="tabs" aria-label="Practice reports"><a id="reviewTab" href="review.html" aria-current="page">Round review</a><a id="progressTab" href="progress.html">Progress</a></nav>
+      <span class="privacy">Answers stay in Chrome</span>
+      <a href="https://arithmetic.zetamac.com/" class="button" target="_blank" rel="noopener">Play Zetamac</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <p id="notice" role="status">Opening your rounds…</p>
+    <div id="layout" hidden>
+      <aside>
+        <section class="panel" id="progress">
+          <h2>Score trend</h2>
+          <p id="period"></p>
+          <div id="trend"></div>
+          <dl><div><dt>Best score</dt><dd id="best"></dd></div>
+            <div><dt>Best 10 avg.</dt><dd id="bestTen"></dd></div>
+          </dl>
+          <p id="qualify"></p>
+          <a id="explore" href="progress.html">Explore progress</a>
+        </section>
+        <section class="panel history" aria-label="Saved rounds">
+          <div class="row"><h2>History</h2><span id="total"></span></div>
+          <nav id="rounds" aria-label="Round history"></nav>
+          <button id="more" hidden>Show more</button>
+        </section>
+      </aside>
+      <div id="report">
+        <div class="row title">
+          <div><h1 id="heading">Round review</h1><p id="date"></p></div>
+          <a id="redo" class="button primary" hidden></a>
+        </div>
+        <p id="settings"></p>
+        <p id="note" hidden></p>
+        <a id="original" hidden>Back to original round</a>
+        <dl class="panel metrics">
+          <div><dt id="scoreLabel">Solved</dt><dd id="score"></dd></div>
+          <div><dt>Avg. time</dt><dd id="mean"></dd></div>
+          <div><dt>First try</dt><dd id="accuracy"></dd></div>
+          <div><dt>To revisit</dt><dd id="misses"></dd></div>
+        </dl>
+        <div class="charts">
+          <section class="panel timing">
+            <div class="row"><h2>Question times</h2>
+              <label id="showAll" hidden><input type="checkbox" id="unfinished"> Show unfinished</label>
+            </div>
+            <p id="timingHint">Select a bar to see your answer.</p>
+            <div class="plot">
+              <div class="scale" aria-hidden="true"><span id="peak"></span><span id="half"></span><span>0s</span></div>
+              <div id="window">
+                <div id="chart">
+                  <div id="bars" aria-hidden="true"></div>
+                  <input id="cursor" type="range" min="0" aria-label="Question number">
+                </div>
+                <div class="axis row"><span>1</span><span id="last"></span></div>
+              </div>
+            </div>
+            <div id="focus" aria-live="polite"></div>
+          </section>
+          <section class="panel types">
+            <h2>By operation</h2><p>Average time per solve</p>
+            <div id="operations"></div>
+            <p id="spread"></p>
+          </section>
+        </div>
+        <section class="panel pace" id="pacing" hidden>
+          <div class="row">
+            <h2>Round pace</h2>
+            <a id="paceGoal" href="progress.html">Adjust goal</a>
+          </div>
+          <div class="graph-legend"><span class="main-line">Solved</span><span id="goalLabel" class="compare-line"></span></div>
+          <div id="paceGraph"></div>
+          <div id="splitRead" class="row"><strong></strong><button id="locate" type="button"></button><span></span></div>
+          <p id="halfPace"></p>
+        </section>
+        <section class="panel log">
+          <div class="row">
+            <h2>Answer log</h2>
+            <div class="filter" role="group" aria-label="Show questions">
+              <button aria-pressed="true">All</button>
+              <button aria-pressed="false">Mistakes</button>
+              <button aria-pressed="false">Slowest</button>
+            </div>
+          </div>
+          <p>Times start when each question appears. Wrong guesses show how far off you were.</p>
+          <table>
+            <thead><tr><th>#</th><th>Question and attempts</th><th>Result</th><th>First digit</th><th>Time</th></tr></thead>
+            <tbody id="answers"></tbody>
+          </table>
+          <p id="noMistakes" hidden>No mistakes in this round.</p>
+        </section>
+      </div>
+    </div>
+    <section id="practice" hidden>
+      <div class="row"><h1>Redo mistakes</h1><a id="back">Back to round</a></div>
+      <div class="panel prompt">
+        <p id="step"></p>
+        <label><span id="problem" aria-live="polite"></span><input id="answer" aria-label="Answer" aria-describedby="problem" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="20"></label>
+        <p id="feedback" role="status">Type the answer to move on.</p>
+        <button id="retry" hidden>Retry save</button>
+      </div>
+      <p>Shuffled and untimed. Your original score stays the same.</p>
+    </section>
+  </main>
+</body>
+</html>
