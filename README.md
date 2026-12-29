@@ -10,6 +10,7 @@ A personal Chrome extension for [Zetamac](https://arithmetic.zetamac.com/). Play
 - See the exact numeric guesses you changed. Redo missed questions in a shuffled, untimed drill.
 - Compare matching rounds by score, solve time, first-try rate and mistakes. The green line shows a rolling ten-round average.
 - Set a target, then pick a second on the pace graph to inspect the question you were solving.
+- Z-Prac sets aside scores below 10 when your earlier average with the same timer, operations and number ranges is above 20. Interrupted rounds stay out of history, stats and the public score log.
 
 ## Public daily score log
 

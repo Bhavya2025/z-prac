@@ -4,7 +4,7 @@
 
 ## Update on this Mac
 
-Finish any active round. Open `chrome://extensions` in the Chrome profile you play in, turn on **Developer mode** and click the circular **Reload** button on the existing tracker. Accept the new permission to communicate with the Mac helper if Chrome asks. If Chrome disabled the extension after the update, enable it again. Confirm the name is **Z-Prac** and the version is **3.0.1**. Refresh any open Zetamac and tracker tabs.
+Finish any active round. Open `chrome://extensions` in the Chrome profile you play in, turn on **Developer mode** and click the circular **Reload** button on the existing tracker. Accept the new permission to communicate with the Mac helper if Chrome asks. If Chrome disabled the extension after the update, enable it again. Confirm the name is **Z-Prac** and the version is **3.1.0**. Refresh any open Zetamac and tracker tabs.
 
 Keep the existing extension installed. Removing it can erase its detailed local history. The extension ID stays the same through this upgrade.
 
@@ -28,6 +28,8 @@ If the network or login fails, queued scores remain in Chrome. Z-Prac retries in
 ## After playing
 
 - Let the timer reach zero. The extension saves the displayed score, settings and questions. Closing or reloading a game early discards the unfinished round.
+- If you leave the timer running and score 0–9, Z-Prac checks your earlier timed games with the same settings. An average strictly above 20 marks the round as interrupted. A score of 10 still counts, as does a 9 when the previous average is exactly 20. The first game with each setup always counts.
+- This rule also checks existing games in chronological order. Redos and interrupted games never affect the next average. Interrupted games stay in local storage for review and are removed from normal history, analytics and pending GitHub uploads.
 - Click **Review round** on the result screen. Select a bar, or focus the chart and use the arrow keys. Open **Mistakes** to see your entries and the correct answers. The last unfinished question is separate from average solve time.
 - **Redo mistakes** shuffles the questions you changed or got wrong. Enter the right answer to continue. Each completed redo saves separately. Try again on any that still need work.
 - Open the toolbar icon for your latest timed result and **History**. The score trend compares the same timer, operations and number ranges. The best 10-round average uses consecutive matching timed rounds. Redos do not count toward records.

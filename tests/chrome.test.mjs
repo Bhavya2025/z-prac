@@ -21,9 +21,9 @@ test("Only Zetamac, local storage and the score backup worker have access", () =
   assert.match(manifest.content_security_policy.extension_pages,/connect-src 'none'/);
   assert.equal(manifest.host_permissions, undefined);
   assert.equal(manifest.externally_connectable, undefined);
-  for (const js of ["stats.js","round.js","popup.js","review.js","background.js","insights.js","graph.js","progress.js"]) {
+  for (const js of ["stats.js","round.js","popup.js","review.js","tracker.js","insights.js","graph.js","progress.js"]) {
     assert.doesNotMatch(file(js), /\bfetch\(|XMLHttpRequest|WebSocket|storage\.sync|sendBeacon/);
-    if (js!=="background.js") assert.doesNotMatch(file(js), /sendNativeMessage|connectNative/);
+    if (js!=="tracker.js") assert.doesNotMatch(file(js), /sendNativeMessage|connectNative/);
   }
 });
 test("Clean answer prefixes never count as a mistake", () => {
@@ -103,7 +103,7 @@ function background() {
     get:async key=>structuredClone(key ? Object.fromEntries([].concat(key).map(k=>[k,saved[k]])) : saved),
     set:async items=>Object.assign(saved,structuredClone(items))
   };
-  const worker = runInNewContext(file("background.js")+"\n({enqueue,sendScores})", {ZPrac:q, URL, URLSearchParams, Date:Clock, importScripts:()=>{},
+  const worker = runInNewContext(file("tracker.js")+"\n({enqueue,sendScores})", {ZPrac:q, URL, URLSearchParams, Date:Clock, importScripts:()=>{},
     self:{addEventListener(){}}, chrome:{runtime,alarms,storage:{local}}});
   const send = (msg,sender) => new Promise(resolve=>{
     if(!message(msg,sender,resolve)) resolve(null);
@@ -120,11 +120,13 @@ test("Concurrent tab finishes and repeat delivery retain one local row per round
   assert.deepEqual(saved.history.map(r=>r.id),["2","1"]);
 });
 test("Ignore messages from other pages, embedded frames, and unrequested actions",async()=>{
-  const {saved,send}=background();
+  const {saved,send,drain}=background();
+  await drain();
+  const before=structuredClone(saved);
   for (const extra of [{url:game.origin+"/"},{origin:"https://example.test"},{frameId:1}])
     assert.equal(await send(finish(3),{...game,...extra}),null);
   assert.equal(await send({action:"redo",round:finish(4).round},game),null);
-  assert.deepEqual(saved,{});
+  assert.deepEqual(saved,before);
 });
 test("A local write failure can be retried without duplicate or lost rounds",async()=>{
   const {saved,local,send}=background();
@@ -237,4 +239,89 @@ test("A new round saves during upload and remains queued until the next midnight
   await task;
   assert.deepEqual(bg.saved.backup.rows.map(s=>s.id),["78"]);
   assert.equal(bg.scheduled.get("daily-scores"),new Date(2026,10,20).getTime());
+});
+
+const timed = (id, score, seconds=120) => {
+  const msg=finish(id);
+  msg.round.score=score;
+  msg.round.settings.seconds=seconds;
+  return msg;
+};
+
+test("Interrupted rounds use the previous exact average, with strict cutoffs and no minimum sample", async()=>{
+  const bg=background();
+  const results=[];
+  for (const [i,score] of [20,9,32,9,0,10,9].entries()) {
+    results.push(!!(await bg.send(timed(i,score),game)).interrupted);
+  }
+  assert.deepEqual(results,[false,false,false,true,true,false,false]);
+  assert.deepEqual(bg.saved.history.map(r=>r.score),[9,10,32,9,20]);
+  assert.deepEqual(bg.saved.backup.rows.map(r=>r.score),[20,9,32,10,9]);
+  const high=background();
+  await high.send(timed(1,21),game);
+  const result=await high.send(timed(2,9),game);
+  assert.equal(result.interrupted,true);
+  assert.equal(high.saved.history[0].score,21);
+});
+
+test("Interrupted games keep their local questions, never enter the backup and stay excluded after retry",async()=>{
+  const bg=background();
+  await bg.send(timed(1,30),game);
+  const missed=timed(2,0);
+  missed.round.splits=[{a:4,b:2,op:"+",solved:false,ms:120000,attempts:[{value:"9"}]}];
+  for(let i=0;i<2;i++)assert((await bg.send(missed,game)).interrupted);
+  assert.deepEqual(bg.saved["questions:2"],missed.round.splits);
+  assert.equal(bg.saved.interrupted.length,1);
+  assert.equal(bg.saved.history.length,1);
+  const delivered=[];
+  bg.runtime.sendNativeMessage=async(_,m)=>{delivered.push(...m.scores);return {ok:true}};
+  bg.advance(5*hour);
+  await bg.run();
+  assert.deepEqual(delivered.map(r=>r.id),["1"]);
+  await bg.send(timed(3,7),game);
+  assert.equal(bg.saved.backup.rows.length,0);
+  assert.equal(bg.scheduled.size,0);
+});
+
+test("Different settings and untimed redos cannot skew the interruption rule",async()=>{
+  const bg=background();
+  await bg.send(timed(1,28),game);
+  await bg.send(timed(2,3,30),game);
+  const changed=timed(3,7);
+  changed.round.settings.ops=["+"];
+  await bg.send(changed,game);
+  const redo=timed(4,1).round;
+  redo.redo={of:"1",size:1};
+  await bg.send({action:"redo",round:redo},review);
+  assert((await bg.send(timed(5,8),game)).interrupted);
+  const ranges=timed(6,2);
+  ranges.round.settings.add=[25,75];
+  await bg.send(ranges,game);
+  assert.deepEqual(bg.saved.history.map(r=>r.id),["6","4","3","2","1"]);
+  assert.deepEqual(bg.saved.backup.rows.map(r=>r.id),["1","2","3","6"]);
+});
+
+test("The upgrade filters old games before the first upload and removes only interrupted queued IDs", async()=>{
+  for (const queued of [false,true]) {
+    const bg=background();
+    bg.saved.history=[timed(4,5),timed(3,10),timed(2,9),timed(1,32)].map(m=>q.summary(m.round));
+    if(queued) bg.saved.backup={rows:[{id:"2"},{id:"3"},{id:"4"}],due:bg.now()+hour};
+    await bg.startup();
+    await bg.startup();
+    assert.deepEqual(bg.saved.history.map(r=>r.id),["3","1"]);
+    assert.deepEqual(bg.saved.interrupted.map(r=>r.id).sort(),["2","4"]);
+    assert.deepEqual(bg.saved.backup.rows.map(r=>r.id),queued?["3"]:["1","3"]);
+    if(queued) assert.equal(bg.saved.backup.due,bg.now()+hour);
+  }
+});
+
+test("Removing the last pending score clears its retry and preserves the last successful backup",async()=>{
+  const bg=background();
+  const last=bg.now()-hour;
+  bg.saved.history=[timed(2,0),timed(1,30)].map(m=>q.summary(m.round));
+  bg.saved.backup={rows:[{id:"2"}],due:bg.now(),last,error:"Offline"};
+  bg.scheduled.set("daily-scores",bg.now());
+  await bg.startup();
+  assert.deepEqual(bg.saved.backup,{rows:[],due:null,last});
+  assert.equal(bg.scheduled.size,0);
 });

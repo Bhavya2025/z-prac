@@ -40,27 +40,58 @@ function schedule(backup) {
   return chrome.alarms.create(alarm,{when:Math.max(backup.due,Date.now()+1000)});
 }
 
-async function save(round, migrating = false) {
-  const { history = [], backup = backfill(history) } = await store.get(["history","backup"]);
-  if (history.some(r => r.id === round.id)) return;
-  if (!round.redo) {
-    if (!backup.rows.length) backup.due = migrating ? Date.now() : midnight();
-    backup.rows.push(scoreRow(round));
+// History is newest first. Judge each score against earlier counted games only.
+function interruptedIds(history) {
+  const groups = new Map(), excluded = new Set();
+  for (let i=history.length-1; i>=0; i--) {
+    const r = history[i];
+    if (r.redo) continue;
+    const key = ZPrac.setup(r.settings);
+    const group = groups.get(key) ?? {total:0,count:0};
+    if (r.score < 10 && group.total > 20*group.count) {
+      excluded.add(r.id);
+      continue;
+    }
+    group.total += r.score;
+    group.count++;
+    groups.set(key,group);
   }
-  history.push(ZPrac.summary(round));
-  history.sort((a,b) => b.started - a.started);
-  await store.set({ history, backup, ["questions:" + round.id]:round.splits });
-  if (!round.redo && !migrating && backup.rows.length===1) await schedule(backup);
+  return excluded;
 }
 
-async function restore() {
-  let {backup} = await store.get("backup");
-  if (!backup) {
-    backup = backfill((await store.get("history")).history ?? []);
-    await store.set({backup});
+async function updateHistory(round, migrating = false) {
+  const data = await store.get(["history","interrupted","backup"]);
+  const { history = [], interrupted = [], backup = backfill(history) } = data;
+  if (round) {
+    if (interrupted.some(r=>r.id===round.id)) return true;
+    if (history.some(r=>r.id===round.id)) return false;
+    history.push(ZPrac.summary(round));
+    history.sort((a,b) => b.started - a.started);
+    if (!round.redo) {
+      if (!backup.rows.length) backup.due = migrating ? Date.now() : midnight();
+      backup.rows.push(scoreRow(round));
+    }
   }
-  if (backup.rows.length) await schedule(backup);
+
+  const excluded = interruptedIds(history);
+  const changes = {backup};
+  if (round) changes["questions:" + round.id] = round.splits;
+  if (excluded.size) {
+    // Keep the original local details, outside normal history and public uploads.
+    changes.interrupted = history.filter(r=>excluded.has(r.id)).concat(interrupted);
+    backup.rows = backup.rows.filter(r=>!excluded.has(r.id));
+    if (!backup.rows.length) {
+      backup.due = null;
+      delete backup.error;
+    }
+  }
+  if (round || excluded.size) changes.history = history.filter(r=>!excluded.has(r.id));
+  if (round || excluded.size || !data.backup) await store.set(changes);
+  if (!migrating && (!round || excluded.size || backup.rows.length===1)) await schedule(backup);
+  return excluded.has(round?.id);
 }
+
+const restore = () => updateHistory();
 
 chrome.runtime.onInstalled.addListener(({reason}) => {
   enqueue(async () => {
@@ -68,9 +99,9 @@ chrome.runtime.onInstalled.addListener(({reason}) => {
     if (reason==="update" && (await store.get("latest")).latest) {
       const old = await store.get();
       for (const key of Object.keys(old)) {
-        if (key.startsWith("pending:")) await save(old[key],true);
+        if (key.startsWith("pending:")) await updateHistory(old[key],true);
       }
-      await save(old.latest,true);
+      await updateHistory(old.latest,true);
     }
     await restore();
   });
@@ -128,7 +159,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     return;
   }
   if ((game && message.action === "finish") || (local && message.action === "redo")) {
-    enqueue(() => save(message.round)).then(() => reply({saved:true}), () => reply({saved:false}));
+    enqueue(() => updateHistory(message.round)).then(interrupted=>reply({saved:true,interrupted}), () => reply({saved:false}));
     return true;
   }
 });

@@ -35,7 +35,7 @@ function showHistory(history, round) {
   const index = history.indexOf(round);
   do { more(); } while (index >= count);
   const current = $("rounds").querySelector("[aria-current]");
-  $("rounds").scrollTop = current.offsetTop - $("rounds").firstElementChild.offsetTop;
+  if (current) $("rounds").scrollTop = current.offsetTop - $("rounds").firstElementChild.offsetTop;
 }
 
 function trend(rounds) {
@@ -167,7 +167,7 @@ function pacing(row,splits,reveal,saved) {
   const clock = n => Math.floor(n/60)+":"+String(n%60).padStart(2,"0");
   $("pacing").hidden = false;
   $("goalLabel").textContent = "Goal · "+target+" in "+clock(seconds);
-  $("paceGoal").href = progress(row.id)+"&edit=1";
+  $("paceGoal").href = $("progressTab").href+"&edit=1";
   const half = values[seconds/2];
   $("halfPace").textContent = half+" solved in the first half and "+(row.score-half)+
     " in the second. Target pace · "+time(seconds*1000/target)+" per question.";
@@ -260,7 +260,7 @@ function report(history, round, splits, selected, savedGoal) {
   }
   if (solved.length !== round.score) {
     $("note").hidden = false;
-    $("note").textContent = "Timing data available for " + solved.length + " of " + round.score + " solved questions.";
+    $("note").append(" Timing data available for " + solved.length + " of " + round.score + " solved questions.");
   }
   showHistory(history,round);
   trend(ZPrac.matching(history,round.settings));
@@ -339,12 +339,18 @@ function redo(round, questions, mixed = false) {
 }
 
 async function openRound() {
-  const { history = [] } = await chrome.storage.local.get("history");
+  const { history = [], interrupted = [] } = await chrome.storage.local.get(["history","interrupted"]);
   if (!history.length) {
     $("notice").textContent = "Finish a Zetamac round to see your history.";
     return;
   }
-  const row = history.find(r => r.id === params.get("id")) ?? history[0];
+  const skipped = interrupted.find(r=>r.id===params.get("id"));
+  const row = skipped ?? history.find(r => r.id === params.get("id")) ?? history[0];
+  if (skipped) {
+    $("heading").textContent = "Interrupted round";
+    $("note").hidden = false;
+    $("note").textContent = "Score below 10 with a previous matching average above 20. Excluded from history, stats and GitHub.";
+  }
   if (params.has("drill")) {
     // Only local record references travel in links. Answers stay in extension storage.
     const refs = params.get("drill").split(",").slice(0,10).map(ref=>ref.split("."));
@@ -359,7 +365,9 @@ async function openRound() {
     return redo(first,list,true);
   }
   $("reviewTab").href = url(row.id);
-  $("progressTab").href = $("explore").href = progress(row.redo?.of ?? row.id,row.redo?.filters);
+  let focus = row.redo?.of ?? row.id;
+  if (interrupted.some(r=>r.id===focus)) focus = ZPrac.matching(history,row.settings).at(-1).id;
+  $("progressTab").href = $("explore").href = progress(focus,row.redo?.filters);
   const key = "questions:" + row.id;
   const goalKey = Insights.goalKey(row.settings);
   const saved = await chrome.storage.local.get([key,goalKey]);
