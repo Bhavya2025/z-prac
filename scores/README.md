@@ -10,7 +10,7 @@ These are Bhavya2025’s timed Zetamac results. Open a month such as `2026-12.cs
 | Operations | Enabled arithmetic operations |
 | Round ID | Random identifier used to skip previously saved games |
 
-A zero means the timer expired without a solve. Redos and abandoned games are excluded. Z-Prac also excludes scores under 10 when the earlier average with matching settings is above 20. For a fair comparison across number ranges, open **Progress** in the extension.
+This log includes only completed timed games with scores of 20 or more. The cutoff applies from the first game, regardless of settings or average. Redos are excluded. For a fair comparison across number ranges, open **Progress** in the extension.
 
 Each daily update appends new rows. If a confirmation is lost, the next attempt compares round IDs before writing. A retry with no new data creates no commit.
 

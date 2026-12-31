@@ -258,7 +258,7 @@ async function init(refresh=false) {
   if(!historyRows.length) {
     $("notice").hidden=false;
     $("data").hidden=true;
-    $("notice").textContent="Finish your first Zetamac round to start tracking progress.";
+    $("notice").textContent="Score 20 or more in a timed round to start tracking progress.";
     return;
   }
   $("setup").replaceChildren();

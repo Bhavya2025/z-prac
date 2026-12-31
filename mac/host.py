@@ -86,7 +86,12 @@ def backup(scores):
     groups = {}
     for row in scores:
         validate(row)
+        # Older Chrome sessions may still send scores below the minimum.
+        if row["score"] < 20:
+            continue
         groups.setdefault(row["day"][:7], []).append(row)
+    if not groups:
+        return 0
     ref, existing = snapshot(groups)
     files = {}
     count = 0

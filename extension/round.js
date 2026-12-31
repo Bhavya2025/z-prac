@@ -58,7 +58,7 @@
     if (saved?.saved) {
       if (saved.interrupted) {
         const note = document.createElement("span");
-        note.textContent = "Interrupted round · Excluded from stats and GitHub";
+        note.textContent = "Below 20 · Excluded from stats and GitHub";
         note.style.cssText = "flex-basis:100%; text-align:center";
         panel.append(note);
       }

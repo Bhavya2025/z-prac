@@ -25,7 +25,7 @@ def repo(**extras):
 
 class Backup(unittest.TestCase):
     def test_one_commit_across_months(self):
-        second = dict(score(2), score=0, day="2026-03-02", seconds=30, ops="+")
+        second = dict(score(2), score=20, day="2026-03-02", seconds=30, ops="+")
         with patch.object(host, "api", side_effect=[repo(), {"createCommitOnBranch": {"commit": {"oid": "new"}}}]) as api:
             self.assertEqual(host.backup([score(), second, score()]), 2)
             self.assertEqual(api.call_count, 2)
@@ -39,7 +39,18 @@ class Backup(unittest.TestCase):
             files = {item["path"]: base64.b64decode(item["contents"]).decode()
                      for item in mutation["fileChanges"]["additions"]}
             self.assertEqual(set(files), {"scores/2026-02.csv", "scores/2026-03.csv"})
-            self.assertEqual(files["scores/2026-03.csv"], host.HEADER+"\n2026-03-02,0,30,Add,"+second["id"]+"\n")
+            self.assertEqual(files["scores/2026-03.csv"], host.HEADER+"\n2026-03-02,20,30,Add,"+second["id"]+"\n")
+
+    def test_old_extension_cannot_publish_scores_below_20(self):
+        low = [dict(score(1), score=0), dict(score(2), score=19)]
+        with patch.object(host, "api", return_value=repo()) as api, patch.object(host, "commit") as commit:
+            self.assertEqual(host.backup(low), 0)
+            api.assert_not_called()
+            self.assertEqual(host.backup(low + [dict(score(3), score=20)]), 1)
+            commit.assert_called_once()
+            content = commit.call_args.args[1]["scores/2026-02.csv"]
+            self.assertEqual(len(content.splitlines()), 2)
+            self.assertIn(score(3)["id"], content)
 
     def test_retry_after_lost_reply_does_not_duplicate(self):
         with patch.object(host, "api", return_value=repo()) as api, patch.object(host, "commit") as commit:
@@ -54,7 +65,7 @@ class Backup(unittest.TestCase):
             self.assertEqual(updated.count(score()["id"]), 1)
             self.assertEqual(len(updated.splitlines()), 3)
             with self.assertRaises(RuntimeError):
-                host.backup([dict(score(), score=1)])
+                host.backup([dict(score(), score=21)])
 
     def test_public_repo_owner_and_main_branch_required(self):
         other = repo()

@@ -10,11 +10,11 @@ A personal Chrome extension for [Zetamac](https://arithmetic.zetamac.com/). Play
 - See the exact numeric guesses you changed. Redo missed questions in a shuffled, untimed drill.
 - Compare matching rounds by score, solve time, first-try rate and mistakes. The green line shows a rolling ten-round average.
 - Set a target, then pick a second on the pace graph to inspect the question you were solving.
-- Z-Prac sets aside scores below 10 when your earlier average with the same timer, operations and number ranges is above 20. Interrupted rounds stay out of history, stats and the public score log.
+- Only scores of 20 or more count toward history, stats and the public log. You can still review a lower score and redo mistakes from the result screen.
 
 ## Public daily score log
 
-This is Bhavya2025’s public practice log. The first upload includes existing timed scores from the owner’s Chrome profile. New scores are grouped into one commit at local midnight. If Chrome is closed, the next launch catches up. No new scores means no commit.
+This is Bhavya2025’s public practice log. The first upload includes existing timed scores of 20 or more from the owner’s Chrome profile. New scores are grouped into one commit at local midnight. If Chrome is closed, the next launch catches up. No new scores means no commit.
 
 Each [monthly CSV](scores/) contains the local date, score, timer, operations and a random round ID that prevents duplicates. **Exact guesses, equations, question timings, number ranges, goals and redos stay in Chrome.** This is a one-way score log. It cannot restore the detailed practice history.
 

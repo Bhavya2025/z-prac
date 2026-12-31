@@ -39,6 +39,12 @@ function showHistory(history, round) {
 }
 
 function trend(rounds) {
+  if (!rounds.length) {
+    $("period").textContent = "Score 20 or more with these settings to start a trend.";
+    $("best").textContent = $("bestTen").textContent = "—";
+    $("paceGoal").hidden = true;
+    return;
+  }
   const avgs = ZPrac.averages(rounds);
   const best = rounds.reduce((hi,r) => Math.max(hi,r.score),0);
   const record = avgs.reduce((hi,n) => n == null || (hi != null && hi >= n) ? hi : n,null);
@@ -340,16 +346,16 @@ function redo(round, questions, mixed = false) {
 
 async function openRound() {
   const { history = [], interrupted = [] } = await chrome.storage.local.get(["history","interrupted"]);
-  if (!history.length) {
-    $("notice").textContent = "Finish a Zetamac round to see your history.";
+  const skipped = interrupted.find(r=>r.id===params.get("id"));
+  if (!history.length && !skipped) {
+    $("notice").textContent = "Score 20 or more in a timed round to start your history.";
     return;
   }
-  const skipped = interrupted.find(r=>r.id===params.get("id"));
   const row = skipped ?? history.find(r => r.id === params.get("id")) ?? history[0];
   if (skipped) {
-    $("heading").textContent = "Interrupted round";
+    $("heading").textContent = "Round excluded";
     $("note").hidden = false;
-    $("note").textContent = "Score below 10 with a previous matching average above 20. Excluded from history, stats and GitHub.";
+    $("note").textContent = "Scores below 20 stay out of history, stats and GitHub. You can still review this round here.";
   }
   if (params.has("drill")) {
     // Only local record references travel in links. Answers stay in extension storage.
@@ -366,8 +372,8 @@ async function openRound() {
   }
   $("reviewTab").href = url(row.id);
   let focus = row.redo?.of ?? row.id;
-  if (interrupted.some(r=>r.id===focus)) focus = ZPrac.matching(history,row.settings).at(-1).id;
-  $("progressTab").href = $("explore").href = progress(focus,row.redo?.filters);
+  if (interrupted.some(r=>r.id===focus)) focus = ZPrac.matching(history,row.settings).at(-1)?.id;
+  if (focus) $("progressTab").href = $("explore").href = progress(focus,row.redo?.filters);
   const key = "questions:" + row.id;
   const goalKey = Insights.goalKey(row.settings);
   const saved = await chrome.storage.local.get([key,goalKey]);

@@ -40,25 +40,6 @@ function schedule(backup) {
   return chrome.alarms.create(alarm,{when:Math.max(backup.due,Date.now()+1000)});
 }
 
-// History is newest first. Judge each score against earlier counted games only.
-function interruptedIds(history) {
-  const groups = new Map(), excluded = new Set();
-  for (let i=history.length-1; i>=0; i--) {
-    const r = history[i];
-    if (r.redo) continue;
-    const key = ZPrac.setup(r.settings);
-    const group = groups.get(key) ?? {total:0,count:0};
-    if (r.score < 10 && group.total > 20*group.count) {
-      excluded.add(r.id);
-      continue;
-    }
-    group.total += r.score;
-    group.count++;
-    groups.set(key,group);
-  }
-  return excluded;
-}
-
 async function updateHistory(round, migrating = false) {
   const data = await store.get(["history","interrupted","backup"]);
   const { history = [], interrupted = [], backup = backfill(history) } = data;
@@ -73,7 +54,7 @@ async function updateHistory(round, migrating = false) {
     }
   }
 
-  const excluded = interruptedIds(history);
+  const excluded = new Set(history.filter(r=>!r.redo && r.score<20).map(r=>r.id));
   const changes = {backup};
   if (round) changes["questions:" + round.id] = round.splits;
   if (excluded.size) {

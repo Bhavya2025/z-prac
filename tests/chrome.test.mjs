@@ -21,9 +21,9 @@ test("Only Zetamac, local storage and the score backup worker have access", () =
   assert.match(manifest.content_security_policy.extension_pages,/connect-src 'none'/);
   assert.equal(manifest.host_permissions, undefined);
   assert.equal(manifest.externally_connectable, undefined);
-  for (const js of ["stats.js","round.js","popup.js","review.js","tracker.js","insights.js","graph.js","progress.js"]) {
+  for (const js of ["stats.js","round.js","popup.js","review.js","service-worker.js","insights.js","graph.js","progress.js"]) {
     assert.doesNotMatch(file(js), /\bfetch\(|XMLHttpRequest|WebSocket|storage\.sync|sendBeacon/);
-    if (js!=="tracker.js") assert.doesNotMatch(file(js), /sendNativeMessage|connectNative/);
+    if (js!=="service-worker.js") assert.doesNotMatch(file(js), /sendNativeMessage|connectNative/);
   }
 });
 test("Clean answer prefixes never count as a mistake", () => {
@@ -103,7 +103,7 @@ function background() {
     get:async key=>structuredClone(key ? Object.fromEntries([].concat(key).map(k=>[k,saved[k]])) : saved),
     set:async items=>Object.assign(saved,structuredClone(items))
   };
-  const worker = runInNewContext(file("tracker.js")+"\n({enqueue,sendScores})", {ZPrac:q, URL, URLSearchParams, Date:Clock, importScripts:()=>{},
+  const worker = runInNewContext(file("service-worker.js")+"\n({enqueue,sendScores})", {ZPrac:q, URL, URLSearchParams, Date:Clock, importScripts:()=>{},
     self:{addEventListener(){}}, chrome:{runtime,alarms,storage:{local}}});
   const send = (msg,sender) => new Promise(resolve=>{
     if(!message(msg,sender,resolve)) resolve(null);
@@ -112,7 +112,7 @@ function background() {
     advance:ms=>{now+=ms;}, now:()=>now, run:worker.sendScores, fire:name=>alarm({name})};
 }
 const game={frameId:0,origin:"https://arithmetic.zetamac.com",url:"https://arithmetic.zetamac.com/game?key=test"};
-const finish = started => ({action:"finish",round:{id:String(started),started,settings:{seconds:120,ops:["+","×"]},score:0,splits:[]}});
+const finish = started => ({action:"finish",round:{id:String(started),started,settings:{seconds:120,ops:["+","×"]},score:20,splits:[]}});
 
 test("Concurrent tab finishes and repeat delivery retain one local row per round",async()=>{
   const {saved,send}=background();
@@ -151,7 +151,7 @@ test("Upgrade retains complete local games, even when the old log had pending en
 const popup={url:"chrome-extension://test/popup.html"};
 const review={url:"chrome-extension://test/review.html?id=abc"};
 const hour=3600000;
-test("First update backs up all timed scores, with no questions, guesses, ranges or redos",async()=>{
+test("First update backs up qualifying timed scores, with no questions, guesses, ranges or redos",async()=>{
   const bg=background();
   const first=finish(10).round;
   first.settings.add=[123,456];
@@ -170,7 +170,7 @@ test("First update backs up all timed scores, with no questions, guesses, ranges
   assert.equal(delivered.scores.length,1);
   assert.deepEqual(Object.keys(delivered.scores[0]).sort(),["day","id","ops","score","seconds"]);
   assert.equal(delivered.scores[0].ops,"+×");
-  assert.equal(delivered.scores[0].score,0);
+  assert.equal(delivered.scores[0].score,20);
   assert.equal(bg.saved.history[1].splits[0].attempts[0].value,"099");
   assert.deepEqual(bg.saved.backup.rows,[]);
   bg.install({reason:"update"});await bg.drain();
@@ -248,20 +248,19 @@ const timed = (id, score, seconds=120) => {
   return msg;
 };
 
-test("Interrupted rounds use the previous exact average, with strict cutoffs and no minimum sample", async()=>{
+test("Every score below 20 is excluded from the first game, even with no prior average", async()=>{
   const bg=background();
-  const results=[];
-  for (const [i,score] of [20,9,32,9,0,10,9].entries()) {
-    results.push(!!(await bg.send(timed(i,score),game)).interrupted);
+  for (let score=19;score>=0;score--) {
+    assert.equal((await bg.send(timed(score,score),game)).interrupted,true);
   }
-  assert.deepEqual(results,[false,false,false,true,true,false,false]);
-  assert.deepEqual(bg.saved.history.map(r=>r.score),[9,10,32,9,20]);
-  assert.deepEqual(bg.saved.backup.rows.map(r=>r.score),[20,9,32,10,9]);
-  const high=background();
-  await high.send(timed(1,21),game);
-  const result=await high.send(timed(2,9),game);
-  assert.equal(result.interrupted,true);
-  assert.equal(high.saved.history[0].score,21);
+  assert.deepEqual(bg.saved.history,[]);
+  assert.equal(bg.saved.interrupted.length,20);
+  assert.deepEqual(bg.saved.backup.rows,[]);
+  assert.equal(bg.scheduled.size,0);
+  assert.equal((await bg.send(timed(20,20),game)).interrupted,false);
+  assert.equal((await bg.send(timed(21,19),game)).interrupted,true);
+  assert.deepEqual(bg.saved.history.map(r=>r.score),[20]);
+  assert.deepEqual(bg.saved.backup.rows.map(r=>r.score),[20]);
 });
 
 test("Interrupted games keep their local questions, never enter the backup and stay excluded after retry",async()=>{
@@ -283,7 +282,7 @@ test("Interrupted games keep their local questions, never enter the backup and s
   assert.equal(bg.scheduled.size,0);
 });
 
-test("Different settings and untimed redos cannot skew the interruption rule",async()=>{
+test("The same minimum applies to all settings and leaves untimed redos alone",async()=>{
   const bg=background();
   await bg.send(timed(1,28),game);
   await bg.send(timed(2,3,30),game);
@@ -297,19 +296,20 @@ test("Different settings and untimed redos cannot skew the interruption rule",as
   const ranges=timed(6,2);
   ranges.round.settings.add=[25,75];
   await bg.send(ranges,game);
-  assert.deepEqual(bg.saved.history.map(r=>r.id),["6","4","3","2","1"]);
-  assert.deepEqual(bg.saved.backup.rows.map(r=>r.id),["1","2","3","6"]);
+  assert.deepEqual(bg.saved.history.map(r=>r.id),["4","1"]);
+  assert.deepEqual(bg.saved.backup.rows.map(r=>r.id),["1"]);
 });
 
 test("The upgrade filters old games before the first upload and removes only interrupted queued IDs", async()=>{
   for (const queued of [false,true]) {
     const bg=background();
-    bg.saved.history=[timed(4,5),timed(3,10),timed(2,9),timed(1,32)].map(m=>q.summary(m.round));
+    bg.saved.history=[timed(4,19),timed(3,20),timed(2,10),timed(1,32)].map(m=>q.summary(m.round));
+    bg.saved.interrupted=[q.summary(timed(0,0).round)];
     if(queued) bg.saved.backup={rows:[{id:"2"},{id:"3"},{id:"4"}],due:bg.now()+hour};
     await bg.startup();
     await bg.startup();
     assert.deepEqual(bg.saved.history.map(r=>r.id),["3","1"]);
-    assert.deepEqual(bg.saved.interrupted.map(r=>r.id).sort(),["2","4"]);
+    assert.deepEqual(bg.saved.interrupted.map(r=>r.id).sort(),["0","2","4"]);
     assert.deepEqual(bg.saved.backup.rows.map(r=>r.id),queued?["3"]:["1","3"]);
     if(queued) assert.equal(bg.saved.backup.due,bg.now()+hour);
   }
