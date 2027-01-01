@@ -8,10 +8,12 @@ These are Bhavya2025’s timed Zetamac results. Open a month such as `2026-12.cs
 | Score | Number solved before time ran out |
 | Seconds | Selected game duration |
 | Operations | Enabled arithmetic operations |
-| Round ID | Random identifier used to skip previously saved games |
+| Round ID | Random identifier used to sync exactly one game, even with identical scores |
 
 This log includes only completed timed games with scores of 20 or more. The cutoff applies from the first game, regardless of settings or average. Redos are excluded. For a fair comparison across number ranges, open **Progress** in the extension.
 
-Each daily update appends new rows. If a confirmation is lost, the next attempt compares round IDs before writing. A retry with no new data creates no commit.
+The next daily sync adds new scores and removes manually excluded games from the current CSV. A restored game can reappear at the end of the file. Earlier public commits stay visible. If a confirmation is lost, the next attempt compares round IDs before writing. A retry with no change creates no commit.
+
+The log records timer lengths. Use **Training** in the extension for active minutes, time away, drills and session order.
 
 [Back to Z-Prac](../README.md)

@@ -244,19 +244,20 @@ function report(history, round, splits, selected, savedGoal) {
   $("layout").hidden = false;
   $("date").textContent = new Date(round.started).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"});
   $("settings").textContent = profile(round.settings) + " · " + ranges(round.settings);
+  if (round.activeMs!=null) $("settings").append(" · "+Training.duration(Training.active(round))+" active");
   $("score").textContent = round.score;
   $("mean").textContent = pace(round);
   $("accuracy").textContent = solved.length ? Math.round(100*(1-round.corrected/solved.length))+"%" : "—";
   $("misses").textContent = round.misses;
   if (round.redo) {
     $("heading").textContent = "Redo complete";
-    $("settings").textContent = "Untimed · " + round.settings.ops.join(" ") + " · " + ranges(round.settings);
+    $("settings").textContent = "Untimed · " + round.settings.ops.join(" ") + " · " + Training.duration(Training.active(round))+" practice";
     $("scoreLabel").textContent = "Revisited";
     $("original").hidden = false;
     $("original").href = url(round.redo.of);
     if (round.redo.mixed) {
-      $("original").textContent = "Back to progress";
-      $("original").href = progress(round.redo.of,round.redo.filters);
+      $("original").textContent = round.redo.training ? "Back to training" : "Back to progress";
+      $("original").href = round.redo.training ? "training.html" : progress(round.redo.of,round.redo.filters);
     }
   }
   if (round.misses) {
@@ -291,11 +292,16 @@ function redo(round, questions, mixed = false) {
   $("back").href = url(round.id);
   const run = { id:crypto.randomUUID(), started:Date.now(), settings:round.settings,
     redo:{ of:round.redo?.of ?? round.id, size:deck.length }, splits:[], score:0 };
+  run.day=ZPrac.localDay(run.started);
+  const began=performance.now();
+  const stopFocus=ZPrac.trackFocus(()=>performance.now()-began,true);
   if (mixed || round.redo?.mixed) {
     run.redo.mixed = true;
+    run.redo.training = params.has("training") || !!round.redo?.training;
+    if (run.redo.training) $("practice").querySelector("h1").textContent="Practice set";
     run.redo.filters = round.redo?.filters ?? filters;
-    $("back").href = progress(run.redo.of,run.redo.filters);
-    $("back").textContent = "Back to progress";
+    $("back").href = run.redo.training ? "training.html" : progress(run.redo.of,run.redo.filters);
+    $("back").textContent = run.redo.training ? "Back to training" : "Back to progress";
   }
   let current, input, start, selected;
   function next() {
@@ -312,6 +318,7 @@ function redo(round, questions, mixed = false) {
     start = performance.now();
   }
   async function save() {
+    run.activeMs ??= stopFocus();
     $("retry").hidden = true;
     field.disabled = true;
     feedback.textContent = "Saving redo…";
@@ -345,8 +352,9 @@ function redo(round, questions, mixed = false) {
 }
 
 async function openRound() {
-  const { history = [], interrupted = [] } = await chrome.storage.local.get(["history","interrupted"]);
-  const skipped = interrupted.find(r=>r.id===params.get("id"));
+  const {history=[],interrupted=[],excluded=[]}=await chrome.storage.local.get(["history","interrupted","excluded"]);
+  const manual=excluded.find(r=>r.id===params.get("id"));
+  const skipped = manual || interrupted.find(r=>r.id===params.get("id"));
   if (!history.length && !skipped) {
     $("notice").textContent = "Score 20 or more in a timed round to start your history.";
     return;
@@ -355,7 +363,11 @@ async function openRound() {
   if (skipped) {
     $("heading").textContent = "Round excluded";
     $("note").hidden = false;
-    $("note").textContent = "Scores below 20 stay out of history, stats and GitHub. You can still review this round here.";
+    $("note").textContent = manual ? "Excluded from practice time and stats. You can restore this round here." :
+      "Scores below 20 stay out of history, stats and GitHub. You can still review this round here.";
+  } else if (Training.flag(row)) {
+    $("note").hidden=false;
+    $("note").textContent=Training.flag(row)+". Exclude this round if you were interrupted.";
   }
   if (params.has("drill")) {
     // Only local record references travel in links. Answers stay in extension storage.
@@ -365,22 +377,42 @@ async function openRound() {
     const valid = new Set(ZPrac.matching(history,first.settings).map(r=>r.id));
     const items = await chrome.storage.local.get(refs.map(([id])=>"questions:"+id));
     const list = refs.filter(([id])=>valid.has(id)).map(([id,i])=>items["questions:"+id]?.[Number(i)])
-      .filter(q=>q?.solved && missed(q));
+      .filter(q=>q?.solved && (params.has("training") || missed(q)));
     if (!list.length) throw new Error("No corrections");
     $("notice").hidden = true;
     return redo(first,list,true);
   }
   $("reviewTab").href = url(row.id);
   let focus = row.redo?.of ?? row.id;
-  if (interrupted.some(r=>r.id===focus)) focus = ZPrac.matching(history,row.settings).at(-1)?.id;
+  if (interrupted.some(r=>r.id===focus) || excluded.some(r=>r.id===focus)) focus = ZPrac.matching(history,row.settings).at(-1)?.id;
   if (focus) $("progressTab").href = $("explore").href = progress(focus,row.redo?.filters);
   const key = "questions:" + row.id;
   const goalKey = Insights.goalKey(row.settings);
   const saved = await chrome.storage.local.get([key,goalKey]);
-  const splits = saved[key];
+  const splits = saved[key] || [];
   const mistakes = splits.filter(missed);
   if (params.has("redo") && mistakes.length && row.id === params.get("id")) redo(row,mistakes);
-  else report(history,row,splits,parseInt(params.get("question"),10),saved[goalKey]);
+  else {
+    report(history,row,splits,parseInt(params.get("question"),10),saved[goalKey]);
+    const button=$("exclude");
+    button.hidden=!!skipped && !manual;
+    button.textContent=manual ? "Restore round" : "Exclude round";
+    button.classList.toggle("restore",!!manual);
+    button.title=row.redo ? "Update local practice time" : "Updates stats now and the public score file on daily sync";
+    button.onclick=async()=>{
+      button.disabled=true;
+      const result=await chrome.runtime.sendMessage({action:"exclude",id:row.id,exclude:!manual}).catch(()=>null);
+      if (result?.ok) location.replace(url(row.id));
+      else {
+        button.disabled=false;
+        $("note").hidden=false;
+        $("note").textContent="Couldn’t change this round. Reload and try again.";
+      }
+    };
+    chrome.storage.onChanged.addListener(changes=>{
+      if (changes.excluded && !button.disabled) location.replace(url(row.id));
+    });
+  }
   $("notice").hidden = true;
 }
 openRound().catch(() => {

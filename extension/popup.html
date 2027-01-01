@@ -4,18 +4,26 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Z-Prac · Zetamac</title>
+  <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="popup.css">
   <script src="stats.js" defer></script>
+  <script src="training.js" defer></script>
   <script src="popup.js" defer></script>
 </head>
 <body>
   <header class="row">
     <h1><img src="32.png" width="25" height="25" alt="">Z-Prac</h1>
-    <nav class="row" id="history" hidden><a href="review.html" target="_blank">History</a>
+    <nav class="row" id="history"><a href="review.html" target="_blank">History</a>
       <a href="progress.html" target="_blank">Progress</a></nav>
   </header>
   <main>
     <p id="loading" role="status">Opening saved rounds…</p>
+    <a id="training" href="training.html" target="_blank" hidden>
+      <div class="row"><span>Today’s practice</span><span>Training →</span></div>
+      <div class="row minutes"><div><b id="active"></b> <span id="minutesGoal"></span></div><span id="roundsToday"></span></div>
+      <div class="rail"><i id="dailyFill"></i></div>
+      <div id="signal"></div>
+    </a>
     <section id="empty" hidden>
       <h2>No scores yet</h2>
       <p>Solve at least 20 questions in a timed round to start tracking your progress.</p>

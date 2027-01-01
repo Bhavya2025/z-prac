@@ -2,8 +2,9 @@ const el = id => document.getElementById(id);
 const { profile, pace, matching, averages } = ZPrac;
 
 function backupStatus(backup) {
-  const count = backup?.rows.length ?? 0;
-  const n = count + (count===1 ? " score" : " scores");
+  const removed=backup?.removals?.length || 0;
+  const count = (backup?.rows.length ?? 0) + removed;
+  const n = count + (removed ? (count===1?" change":" changes") : (count===1 ? " score" : " scores"));
   const stamp = ms => new Date(ms).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
   const status = el("backup");
   el("retry").hidden = !backup?.error;
@@ -24,12 +25,25 @@ el("retry").onclick = async () => {
 };
 
 async function render() {
-  const { history = [], backup } = await chrome.storage.local.get(["history","backup"]);
+  const {history=[],backup,practice={}}=await chrome.storage.local.get(["history","backup","practice"]);
   backupStatus(backup);
+  const today=ZPrac.localDay(), goal=practice.minutes || 40;
+  const summary=Training.total(history,today,practice.includeRedos);
+  el("training").hidden=false;
+  el("active").textContent=Training.duration(summary.ms);
+  el("minutesGoal").textContent="/ "+goal+" min";
+  el("roundsToday").textContent=summary.count+(summary.count===1?" round":" rounds");
+  el("dailyFill").style.width=Math.min(100,summary.ms/600/goal)+"%";
+  const session=Training.sessions(history.filter(r=>Training.day(r)===today)).at(-1) || [];
+  const cue=Training.signal(session), lastRound=session.at(-1);
+  const expired=lastRound && Date.now()-lastRound.started-lastRound.settings.seconds*1000>=600000;
+  el("signal").textContent=expired ? "Last session · "+Training.pastTitle[cue.kind] : cue.kind==="empty" ?
+    "Open your daily plan and practice log" : cue.kind==="dip" || cue.kind==="flat" ? cue.detail :
+    cue.title+" · "+Training.duration(summary.standard)+" in 120s rounds";
   const latest = history.find(r => !r.redo);
   el("loading").hidden = true;
   el("empty").hidden = !!latest;
-  el("result").hidden = el("history").hidden = !latest;
+  el("result").hidden = !latest;
   if (!latest) return;
   const rounds = matching(history, latest.settings);
   const last = rounds.slice(-12);
@@ -57,7 +71,7 @@ async function render() {
   el("play").classList.toggle("primary", !latest.misses);
 }
 chrome.storage.onChanged.addListener(changes => {
-  if (changes.history) render();
+  if (changes.history || changes.practice) render();
   else if (changes.backup) backupStatus(changes.backup.newValue);
 });
 render().catch(() => { el("loading").textContent = "Couldn’t read history. Reopen Z-Prac to retry."; });

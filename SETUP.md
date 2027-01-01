@@ -4,7 +4,9 @@
 
 ## Update on this Mac
 
-Finish any active round. Open `chrome://extensions` in the Chrome profile you play in, turn on **Developer mode** and click the circular **Reload** button on the existing tracker. Accept the new permission to communicate with the Mac helper if Chrome asks. If Chrome disabled the extension after the update, enable it again. Confirm the name is **Z-Prac** and the version is **3.2.0**. Refresh any open Zetamac and tracker tabs.
+Finish any active round. If you’re installing this update from a download, replace the files in the existing extension folder and run the new `mac/install.command` to update the score helper. An older helper cannot process exclusions.
+
+Open `chrome://extensions` in the Chrome profile you play in, turn on **Developer mode** and click the circular **Reload** button on the existing tracker. Confirm **Z-Prac 4.0.0**. Refresh any open Zetamac and tracker tabs. Version 4 uses the same Chrome permissions as 3.2.
 
 Keep the existing extension installed. Removing it can erase its detailed local history. The extension ID stays the same through this upgrade.
 
@@ -19,11 +21,21 @@ Keep the existing extension installed. Removing it can erase its detailed local 
 
 ## Public daily scores
 
-On first activation, the owner’s Mac helper publishes existing timed scores of 20 or more to the [public GitHub score log](scores/). After that it groups new scores into one commit at local midnight. If Chrome is closed or your Mac is asleep, the pending batch runs when Chrome is available again. The popup shows the queue, next backup or last successful backup.
+On first activation, the owner’s Mac helper publishes existing counted timed scores to the [public GitHub score log](scores/). After that it groups changes into one commit at local midnight. If Chrome is closed or your Mac is asleep, the pending batch runs when Chrome is available again. The popup shows the queue, next backup or last successful backup.
 
-Only the local day, score, duration, enabled operations and a random round ID go to GitHub. Guesses, exact question times, detailed settings, goals and redo attempts stay in this profile. Anyone can read or copy the published scores and their commit history.
+Only the local day, score, timer length, enabled operations and a random round ID go to GitHub. Guesses, exact question times, detailed settings, goals, active minutes and redo attempts stay in this profile. Anyone can read or copy the published scores and their commit history.
 
 If the network or login fails, queued scores remain in Chrome. Z-Prac retries in an hour. You can also use **Retry** in the popup. If the helper is missing, run `mac/install.command` again. If the repository has been renamed, made private or archived, the helper stops before writing. Backups do not restore individual questions or sync Chrome profiles.
+
+## Daily training
+
+Open **Z-Prac → Today’s practice**. The ring starts with a 40-minute goal including active redos. **Edit goal** changes the minutes or switches the goal to timed play only. **120s focus** is the two-minute portion of timed play. It never adds time twice. Select a weekday or pick an earlier date to inspect it.
+
+Use **Session pace** to compare groups of three, then **Practice patterns → Next day** to check how your next opening scores changed after shorter and longer days. Look for repeated patterns. The [training guide](TRAINING.md) explains the sample sizes, training ideas and limits.
+
+If you were interrupted, choose **Exclude round** on the game result or in **Round review**. For past rounds use **Training → Practice log → All rounds**, check the date and time, and choose **Exclude**. Stats, drills and time update immediately. Use **Undo** or go to **Excluded → Restore** later. Answers stay available in the excluded round.
+
+The next daily sync removes the matching timed score from the current public CSV. Restoring a score queues it for the next sync. Previously published commits remain visible. Redos only affect local data. Scores below 20 always stay outside the counted log.
 
 ## After playing
 

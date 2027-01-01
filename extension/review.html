@@ -5,8 +5,10 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Round review · Z-Prac</title>
   <link rel="icon" href="32.png">
+  <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="review.css">
   <script src="stats.js" defer></script>
+  <script src="training.js" defer></script>
   <link rel="stylesheet" href="graph.css">
   <script src="insights.js" defer></script>
   <script src="graph.js" defer></script>
@@ -15,10 +17,14 @@
 <body>
   <header>
     <div class="wrap row">
-      <a class="brand" href="review.html"><img src="32.png" width="30" height="30" alt="">Z-Prac</a>
-      <nav class="tabs" aria-label="Practice reports"><a id="reviewTab" href="review.html" aria-current="page">Round review</a><a id="progressTab" href="progress.html">Progress</a></nav>
-      <span class="privacy">Answers stay in Chrome</span>
-      <a href="https://arithmetic.zetamac.com/" class="button" target="_blank" rel="noopener">Play Zetamac</a>
+      <a class="brand" href="training.html"><img src="32.png" width="30" height="30" alt="">Z-Prac</a>
+      <nav class="tabs" aria-label="Practice reports">
+        <a href="training.html"><svg class="icon" aria-hidden="true"><use href="icons.svg#timer"/></svg>Training</a>
+        <a id="progressTab" href="progress.html"><svg class="icon" aria-hidden="true"><use href="icons.svg#trend"/></svg>Progress</a>
+        <a id="reviewTab" href="review.html" aria-current="page"><svg class="icon" aria-hidden="true"><use href="icons.svg#rounds"/></svg>Round review</a>
+      </nav>
+      <span class="privacy"><svg class="icon" aria-hidden="true"><use href="icons.svg#shield"/></svg>Answers stay local</span>
+      <a href="https://arithmetic.zetamac.com/" class="button primary play" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="icons.svg#play"/></svg>Play Zetamac</a>
     </div>
   </header>
   <main class="wrap">
@@ -44,10 +50,13 @@
       <div id="report">
         <div class="row title">
           <div><h1 id="heading">Round review</h1><p id="date"></p></div>
-          <a id="redo" class="button primary" hidden></a>
+          <div id="decision">
+            <button class="exclude" id="exclude" hidden>Exclude round</button>
+            <a id="redo" class="button primary" hidden></a>
+          </div>
         </div>
         <p id="settings"></p>
-        <p id="note" hidden></p>
+        <p id="note" role="status" hidden></p>
         <a id="original" hidden>Back to original round</a>
         <dl class="panel metrics">
           <div><dt id="scoreLabel">Solved</dt><dd id="score"></dd></div>

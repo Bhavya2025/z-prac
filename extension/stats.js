@@ -60,8 +60,37 @@ const ZPrac = (() => {
   function summary({ splits, ...round }) {
     const solved = splits.filter(q => q.solved);
     return { ...round, measured:solved.length, elapsed:splits.reduce((n,q) => n+q.ms,0),
+      longestMs:splits.reduce((n,q)=>Math.max(n,q.ms),0),
       solvedMs:solved.reduce((n,q) => n+q.ms,0), corrected:solved.filter(q => q.corrected).length,
       misses:splits.filter(missed).length };
+  }
+
+  function localDay(stamp=Date.now()) {
+    return new Date(stamp-new Date(stamp).getTimezoneOffset()*60000).toISOString().slice(0,10);
+  }
+
+  // Retain a duration only, without recording focus events or other tabs.
+  function focusClock(start, active, idle=Infinity) {
+    let total=0, last=start;
+    function change(now,focused) {
+      if (active) total+=Math.min(idle,Math.max(0,now-last));
+      last=now;
+      active=focused;
+    }
+    return {change,finish(now){ change(now,false); return Math.round(total); }};
+  }
+
+  function trackFocus(elapsed, drill=false) {
+    const focused=()=>!document.hidden && document.hasFocus();
+    const clock=focusClock(0,focused(),drill ? 30000 : Infinity);
+    const update=()=>clock.change(elapsed(),focused());
+    const events=[[window,"focus"],[window,"blur"],[document,"visibilitychange"]];
+    if (drill) events.push([document,"input"]);
+    for (const [item,type] of events) item.addEventListener(type,update);
+    return (end=elapsed())=>{
+      for (const [item,type] of events) item.removeEventListener(type,update);
+      return clock.finish(end);
+    };
   }
 
   const setup = s => [s.seconds,s.ops,s.add,s.addRight,s.factor,s.by].join("|");
@@ -86,5 +115,5 @@ const ZPrac = (() => {
     return [s.add && s.add.join("–") + " + " + s.addRight.join("–"),
       s.factor && s.factor.join("–") + " × " + s.by.join("–")].filter(Boolean).join(" · ");
   }
-  return { names, answer, entry, record, split, missed, shuffled, summary, setup, matching, averages, time, pace, profile, ranges };
+  return { names, answer, entry, record, split, missed, shuffled, summary, setup, matching, averages, time, pace, profile, ranges, localDay, focusClock, trackFocus };
 })();

@@ -16,7 +16,7 @@
     }
   }
 
-  let round, start, last, previous, selected = false, finished = false;
+  let round, start, last, previous, stopFocus, selected = false, finished = false;
   let input = ZPrac.entry();
   function readQuestion(game) {
     const m = game.querySelector(".problem")?.textContent.trim().match(/^(-?\d+)\s*([+\-–−×÷])\s*(-?\d+)$/);
@@ -43,7 +43,8 @@
       margin:14px auto 4px; color:#162749; font:14px system-ui,sans-serif; }
       button { cursor:pointer; border:1px solid #bcc9e0; border-radius:8px; background:white;
         color:#163fbe; padding:9px 15px; font:600 14px system-ui,sans-serif; }
-      button + button { background:#204fe0; border-color:#204fe0; color:white }
+      button:first-of-type { background:#204fe0; border-color:#204fe0; color:white }
+      button.toggle { color:#853c13; background:transparent; border-color:transparent }
       button:hover { filter:brightness(.94) } button:focus-visible { outline:3px solid #172344; outline-offset:2px }`;
     panel.append(style);
     function button(text, redo) {
@@ -56,15 +57,35 @@
       panel.append(node);
     }
     if (saved?.saved) {
-      if (saved.interrupted) {
-        const note = document.createElement("span");
-        note.textContent = "Below 20 · Excluded from stats and GitHub";
-        note.style.cssText = "flex-basis:100%; text-align:center";
-        panel.append(note);
-      }
+      const note = document.createElement("span");
+      note.setAttribute("role","status");
+      note.style.cssText = "flex-basis:100%; text-align:center";
+      panel.append(note);
       button("Review round",false);
       const count = round.splits.filter(ZPrac.missed).length;
       if (count) button("Redo mistakes (" + count + ")",true);
+      if (saved.interrupted) note.textContent="Below 20 · Excluded from stats and GitHub";
+      else {
+        const toggle=document.createElement("button");
+        toggle.className="toggle";
+        toggle.type="button";
+        let manual;
+        function show(state) {
+          manual=!!state.manual;
+          note.textContent=manual ? "Excluded · GitHub updates on daily sync" : state.hint;
+          toggle.textContent=manual ? "Restore round" : "Exclude round";
+        }
+        show(saved);
+        toggle.onclick=async event=>{
+          if (!event.isTrusted) return;
+          toggle.disabled=true;
+          const result=await chrome.runtime.sendMessage({action:"exclude",id:round.id,exclude:!manual}).catch(()=>null);
+          if (result?.ok) show(result);
+          else note.textContent="Couldn’t update this round. Open Z-Prac to try again.";
+          toggle.disabled=false;
+        };
+        panel.append(toggle);
+      }
     } else {
       const retry = document.createElement("button");
       retry.textContent = "Save failed · Retry";
@@ -87,6 +108,8 @@
       last = 0;
       previous = readQuestion(game);
       round = { id: crypto.randomUUID(), started: Date.now(), settings: setup, score: 0, splits: [] };
+      round.day = ZPrac.localDay(round.started);
+      stopFocus = ZPrac.trackFocus(elapsed);
     }
     const limit = round.settings.seconds * 1000;
     if (score > round.score) {
@@ -104,6 +127,9 @@
     const end = game.querySelector(".end");
     if (finished || (!expired && end?.style.display !== "block")) return;
     finished = true;
+    // Anchor to the configured timer and subtract only measured time away.
+    const endTime = elapsed();
+    round.activeMs = limit - (endTime - stopFocus(endTime));
     observer.disconnect();
     if (previous && last < limit)
       round.splits.push(ZPrac.split(previous, input, limit - last, false));

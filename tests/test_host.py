@@ -67,6 +67,49 @@ class Backup(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 host.backup([dict(score(), score=21)])
 
+    def test_remove_only_the_matching_score_and_retry(self):
+        first, other = score(), score(2)
+        with patch.object(host, "api", return_value=repo()) as api, patch.object(host, "commit") as commit:
+            host.backup([first, other])
+            path = "scores/2026-02.csv"
+            old = commit.call_args.args[1][path]
+            api.return_value = repo(m0={"text": old, "isTruncated": False})
+            with self.assertRaises(RuntimeError):
+                host.backup([], [dict(first, score=21)])
+            commit.reset_mock()
+            result = host.handle(host.ORIGIN, {"action":"backup", "scores":[], "remove":[first]})
+            self.assertTrue(result["ok"])
+            reduced = commit.call_args.args[1][path]
+            self.assertNotIn(first["id"], reduced)
+            self.assertIn(other["id"], reduced)
+            api.return_value = repo(m0={"text": reduced, "isTruncated": False})
+            host.backup([], [first])
+            commit.assert_called_once()
+            self.assertEqual(host.backup([first]), 1)
+            self.assertEqual(commit.call_args.args[1][path].count(first["id"]), 1)
+
+    def test_remove_last_row_and_add_new_month_atomically(self):
+        with patch.object(host, "api", return_value=repo()) as api, patch.object(host, "commit") as commit:
+            old = score()
+            host.backup([old])
+            path = "scores/2026-02.csv"
+            api.return_value = repo(m0={"text":commit.call_args.args[1][path], "isTruncated":False})
+            commit.reset_mock()
+            host.backup([dict(score(2),day="2026-03-01")], [old])
+            commit.assert_called_once()
+            files = commit.call_args.args[1]
+            self.assertEqual(files[path], host.HEADER+"\n")
+            self.assertIn(score(2)["id"], files["scores/2026-03.csv"])
+
+    def test_removal_validation(self):
+        with patch.object(host, "api") as api:
+            for bad in [[dict(score(), guesses=[])], [dict(score(), id="fake")], "all", [{}]]:
+                with self.assertRaises(ValueError):
+                    host.handle(host.ORIGIN, {"action":"backup", "scores":[], "remove":bad})
+            with self.assertRaises(ValueError):
+                host.backup([score()], [score()])
+            api.assert_not_called()
+
     def test_public_repo_owner_and_main_branch_required(self):
         other = repo()
         other["viewer"]["login"] = "someone_else"

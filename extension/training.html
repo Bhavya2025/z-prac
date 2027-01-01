@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Training · Z-Prac</title>
+  <link rel="icon" href="32.png">
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="review.css">
+  <link rel="stylesheet" href="graph.css">
+  <link rel="stylesheet" href="training.css">
+  <script src="stats.js" defer></script>
+  <script src="insights.js" defer></script>
+  <script src="training.js" defer></script>
+  <script src="graph.js" defer></script>
+  <script src="daily.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="wrap row">
+      <a class="brand" href="training.html"><img src="32.png" width="30" height="30" alt="">Z-Prac</a>
+      <nav class="tabs" aria-label="Practice reports">
+        <a href="training.html" aria-current="page"><svg class="icon" aria-hidden="true"><use href="icons.svg#timer"/></svg>Training</a>
+        <a href="progress.html"><svg class="icon" aria-hidden="true"><use href="icons.svg#trend"/></svg>Progress</a>
+        <a href="review.html"><svg class="icon" aria-hidden="true"><use href="icons.svg#rounds"/></svg>Round review</a>
+      </nav>
+      <span class="privacy"><svg class="icon" aria-hidden="true"><use href="icons.svg#shield"/></svg>Answers stay local</span>
+      <a href="https://arithmetic.zetamac.com/" class="button primary play" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="icons.svg#play"/></svg>Play Zetamac</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <div id="notice"><h1>Daily training</h1><p role="status">Loading practice time…</p></div>
+    <div id="training" hidden>
+      <div class="row page-title">
+        <h1>Daily training</h1>
+        <div class="row date-tools">
+          <button id="today">Today</button>
+          <div class="date-field">
+            <button id="prev" aria-label="Previous day"><svg class="icon" aria-hidden="true"><use href="icons.svg#left"/></svg></button>
+            <input type="date" id="date" aria-label="Practice date">
+            <button id="next" aria-label="Next day"><svg class="icon" aria-hidden="true"><use href="icons.svg#right"/></svg></button>
+          </div>
+        </div>
+      </div>
+      <div class="training-grid">
+        <section class="panel practice-time">
+          <div class="row">
+            <h2>Practice time</h2>
+            <button class="quiet" id="settings"><svg class="icon" aria-hidden="true"><use href="icons.svg#sliders"/></svg>Edit goal</button>
+          </div>
+          <div class="dial-wrap">
+            <div class="dial">
+              <svg viewBox="0 0 120 120" aria-hidden="true">
+                <circle class="track" cx="60" cy="60" r="53"/>
+                <circle id="timedArc" cx="60" cy="60" r="53" pathLength="100"/>
+                <circle id="redoArc" cx="60" cy="60" r="53" pathLength="100"/>
+              </svg>
+              <div><strong id="minutes"></strong><span id="limit"></span></div>
+            </div>
+            <dl class="time-list">
+              <div><dt>Timed play</dt><dd id="timed"></dd></div>
+              <div><dt>Redos</dt><dd id="redos"></dd></div>
+              <div><dt>120s focus</dt><dd id="standard"></dd></div>
+            </dl>
+          </div>
+          <p id="remaining"></p>
+          <div class="row week-top">
+            <button id="backWeek" aria-label="Previous week"><svg class="icon" aria-hidden="true"><use href="icons.svg#left"/></svg></button>
+            <h3 id="weekTitle"></h3>
+            <button id="nextWeek" aria-label="Next week"><svg class="icon" aria-hidden="true"><use href="icons.svg#right"/></svg></button>
+          </div>
+          <div id="days" role="group" aria-label="Practice time by day"></div>
+        </section>
+
+        <section class="panel session">
+          <div class="row section-head">
+            <h2>Session pace</h2>
+            <select id="session" aria-label="Choose a session" hidden></select>
+          </div>
+          <div id="sessionEmpty" class="empty" hidden>
+            <svg class="icon" aria-hidden="true"><use href="icons.svg#pulse"/></svg>
+            <h3 id="emptyTitle"></h3><p id="emptyText"></p>
+            <a id="recent" hidden></a>
+          </div>
+          <div id="sessionInfo" hidden>
+            <div class="row session-meta"><span id="sessionLabel"></span><span id="sessionSettings"></span></div>
+            <div class="signal" id="signal" role="status">
+              <svg class="icon" aria-hidden="true"><use href="icons.svg#pulse"/></svg>
+              <div><strong id="signalTitle"></strong><span id="change"></span><p id="signalText"></p></div>
+            </div>
+            <div class="graph-legend"><span class="main-line">Score</span><span class="compare-line" id="rolling">3-round median</span></div>
+            <div id="sessionGraph"></div>
+            <div class="row selection">
+              <span id="selected"></span><a id="viewRound">View round →</a>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel next-drill">
+          <div class="row"><h2>Next drill</h2><svg class="icon" aria-hidden="true"><use href="icons.svg#target"/></svg></div>
+          <div id="drillInfo" role="status"></div>
+          <a id="drill" class="button primary" hidden></a>
+        </section>
+
+        <section class="panel returns">
+          <div class="row section-head">
+            <h2>Practice patterns</h2>
+            <div class="filter" role="group" aria-label="Compare practice">
+              <button id="within" aria-pressed="true">In session</button>
+              <button id="later" aria-pressed="false">Next day</button>
+            </div>
+          </div>
+          <div id="pattern" aria-live="polite"></div>
+        </section>
+      </div>
+      <section class="panel journal">
+        <div class="row section-head">
+          <h2>Practice log <span id="count"></span></h2>
+          <div class="filter" role="group" aria-label="Filter practice log">
+            <button value="date" aria-pressed="true">Selected day</button>
+            <button value="all" aria-pressed="false">All rounds</button>
+            <button value="excluded" aria-pressed="false">Excluded</button>
+          </div>
+        </div>
+        <p>Exclude a distracted round to remove it from your stats now and the public log on the next daily sync. Restore it here anytime.</p>
+        <p id="emptyLog" hidden></p>
+        <div id="log"></div>
+        <button id="more" hidden>Show more</button>
+      </section>
+      <details class="method">
+        <summary>How Z-Prac counts time and checks your pace</summary>
+        <p><b>Time.</b> Completed rounds of 20 or more count on the local day they start. The clock pauses when you switch tabs or windows. Redos count up to 30 seconds between inputs. Older results use their original timer or redo duration as an estimate. Time between games is excluded. The 120s total is the two-minute portion of timed play.</p>
+        <p><b>Focus.</b> Check a round if you spent three or more seconds away, or if one question took at least 12 seconds and three times your average time per solve. You decide whether to keep it. Excluding it keeps answers on this device. Previous Git commits remain visible.</p>
+        <p><b>Session pace.</b> A 10-minute break, a settings change or a new day starts another session. A drop of at least 10% and two points between the latest two groups of three prompts a break. Each group uses the middle score. Three blocks within 5% or one point of each other flag a plateau. The 20-point cutoff can hide a larger slowdown.</p>
+        <p><b>Patterns.</b> The last 28 days through the selected date use the session’s exact settings. A recurring drop needs at least five sessions reaching the same block, with 60% or more dropping from their own opening block. Next day compares the first three scores on consecutive days. These patterns alone can’t establish fatigue or how much you’ve learned.</p>
+        <a href="https://github.com/Bhavya2025/z-prac/blob/main/TRAINING.md" target="_blank" rel="noopener">Training research and calculation details ↗</a>
+      </details>
+    </div>
+    <div id="toast" role="status" hidden><span></span><button id="undo">Undo</button><button id="close" aria-label="Dismiss"><svg class="icon" aria-hidden="true"><use href="icons.svg#x"/></svg></button></div>
+  </main>
+  <dialog id="prefs" aria-labelledby="settingsTitle">
+    <form id="goalForm">
+      <div class="row"><h2 id="settingsTitle">Daily goal</h2><button id="cancel" type="button" aria-label="Close settings"><svg class="icon" aria-hidden="true"><use href="icons.svg#x"/></svg></button></div>
+      <label for="goal">Practice minutes per day</label>
+      <input id="goal" type="number" min="1" max="1440" required>
+      <label class="checkbox"><input id="include" type="checkbox"> Count active redo time toward my goal</label>
+      <p>Timed play and redos always appear separately. The two-minute focus total only counts timed rounds.</p>
+      <p id="error" role="alert" hidden>Couldn’t save the goal. Try again.</p>
+      <button class="button primary">Save goal</button>
+    </form>
+  </dialog>
+</body>
+</html>

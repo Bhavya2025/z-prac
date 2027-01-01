@@ -20,10 +20,10 @@ for (const duration of [120, 30, 60, 300, 600]) {
     const page = {
       querySelector: () => ({querySelector: key => elements[key]}),
       querySelectorAll: () => [{textContent:"init(" + JSON.stringify(setup) + ");"}],
-      addEventListener() {}
+      addEventListener() {}, removeEventListener() {}, hasFocus:()=>true
     };
     runInNewContext(code, {
-      document:page, location:{pathname:"/game"}, crypto:{randomUUID:()=>"test"},
+      window:page, document:page, location:{pathname:"/game"}, crypto:{randomUUID:()=>"test"},
       performance:{now:()=>now}, chrome:{runtime:{sendMessage: m=>{round=m.round;return new Promise(()=>{});}}},
       MutationObserver:class { constructor(fn){ update=fn; } observe(){} disconnect(){} }
     });
@@ -37,6 +37,7 @@ for (const duration of [120, 30, 60, 300, 600]) {
     elements[".answer"].disabled=true;
     update();
     assert.equal(round.settings.seconds,duration);
+    assert.equal(round.activeMs,duration*1000);
     assert.equal(round.splits[0].ms,1250);
     assert.equal(round.splits[1].ms,now-1250);
     assert.equal(round.splits[1].solved,false);

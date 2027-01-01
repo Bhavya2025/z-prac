@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Append batches of timed scores to the owner's public Z-Prac log."""
+"""Sync batches of timed scores to the owner's public Z-Prac log."""
 import base64
 import json
 import struct
@@ -80,11 +80,13 @@ def validate(row):
         raise ValueError()
 
 
-def backup(scores):
-    if not isinstance(scores, list) or not scores:
+def backup(scores, remove=None):
+    if remove is None:
+        remove = []
+    if not isinstance(scores, list) or not isinstance(remove, list) or not (scores or remove):
         raise ValueError()
     groups = {}
-    for row in scores:
+    for row in scores + remove:
         validate(row)
         # Older Chrome sessions may still send scores below the minimum.
         if row["score"] < 20:
@@ -92,31 +94,36 @@ def backup(scores):
         groups.setdefault(row["day"][:7], []).append(row)
     if not groups:
         return 0
-    ref, existing = snapshot(groups)
+    withdrawn = {r["id"] for r in remove}
+    if withdrawn.intersection(r["id"] for r in scores):
+        raise ValueError()
+    ref, existing = snapshot(sorted(groups))
     files = {}
-    count = 0
+    count = removed = 0
     for month, rows in groups.items():
-        text = existing[month]
-        lines = text.splitlines()
+        lines = existing[month].splitlines()
         if not lines or lines[0] != HEADER or any(line.count(",") != 4 for line in lines[1:]):
             raise RuntimeError("Check the monthly score file.")
         seen = {line.rsplit(",", 1)[1]: line for line in lines[1:]}
-        new = []
+        if len(seen) != len(lines)-1:
+            raise RuntimeError("Duplicate round IDs in the score log.")
         for row in rows:
             operations = " / ".join(OPS[op] for op in row["ops"])
             key = row["id"]
             line = f'{row["day"]},{row["score"]},{row["seconds"]},{operations},{key}'
-            if key in seen:
-                if seen[key] != line:
-                    raise RuntimeError("A saved score has a conflicting round ID.")
-                continue
-            seen[key] = line
-            new.append(line)
-        if new:
-            files[f"scores/{month}.csv"] = text.rstrip("\r\n") + "\n" + "\n".join(new) + "\n"
-            count += len(new)
+            if key in seen and seen[key] != line:
+                raise RuntimeError("A saved score has a conflicting round ID.")
+            if key in withdrawn:
+                if seen.pop(key, None) is not None:
+                    removed += 1
+            elif key not in seen:
+                seen[key] = line
+                count += 1
+        if list(seen.values()) != lines[1:]:
+            files[f"scores/{month}.csv"] = "\n".join([HEADER, *seen.values()]) + "\n"
     if files:
-        commit(ref, files, f"Log {count} Zetamac score" + ("s" if count != 1 else ""))
+        title = f"Log {count} Zetamac score" + ("s" if count != 1 else "")
+        commit(ref, files, "Update Zetamac score log" if removed else title)
     return count
 
 
@@ -126,9 +133,11 @@ def handle(origin, message):
     if message == {"action": "check"}:
         snapshot([])
         return {"ok": True}
-    if set(message) != {"action", "scores"} or message["action"] != "backup":
+    if set(message) not in ({"action", "scores"}, {"action", "scores", "remove"}) or message["action"] != "backup":
         raise ValueError()
-    return {"ok": True, "added": backup(message["scores"])}
+    if "remove" in message and not isinstance(message["remove"], list):
+        raise ValueError()
+    return {"ok": True, "added": backup(message["scores"], message.get("remove"))}
 
 
 def main():

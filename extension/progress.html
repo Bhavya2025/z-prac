@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Progress · Z-Prac</title>
   <link rel="icon" href="32.png">
+  <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="review.css">
   <link rel="stylesheet" href="graph.css">
   <link rel="stylesheet" href="progress.css">
@@ -16,10 +17,14 @@
 <body>
   <header>
     <div class="wrap row">
-      <a class="brand" href="review.html"><img src="32.png" width="30" height="30" alt="">Z-Prac</a>
-      <nav class="tabs" aria-label="Practice reports"><a id="return" href="review.html">Round review</a><a href="progress.html" aria-current="page">Progress</a></nav>
-      <span class="privacy">Answers stay in Chrome</span>
-      <a href="https://arithmetic.zetamac.com/" class="button" target="_blank" rel="noopener">Play Zetamac</a>
+      <a class="brand" href="training.html"><img src="32.png" width="30" height="30" alt="">Z-Prac</a>
+      <nav class="tabs" aria-label="Practice reports">
+        <a href="training.html"><svg class="icon" aria-hidden="true"><use href="icons.svg#timer"/></svg>Training</a>
+        <a href="progress.html" aria-current="page"><svg class="icon" aria-hidden="true"><use href="icons.svg#trend"/></svg>Progress</a>
+        <a id="return" href="review.html"><svg class="icon" aria-hidden="true"><use href="icons.svg#rounds"/></svg>Round review</a>
+      </nav>
+      <span class="privacy"><svg class="icon" aria-hidden="true"><use href="icons.svg#shield"/></svg>Answers stay local</span>
+      <a href="https://arithmetic.zetamac.com/" class="button primary play" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="icons.svg#play"/></svg>Play Zetamac</a>
     </div>
   </header>
   <main class="wrap">

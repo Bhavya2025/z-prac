@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
 const file = name => readFileSync(new URL("../extension/" + name, import.meta.url), "utf8");
@@ -21,9 +21,9 @@ test("Only Zetamac, local storage and the score backup worker have access", () =
   assert.match(manifest.content_security_policy.extension_pages,/connect-src 'none'/);
   assert.equal(manifest.host_permissions, undefined);
   assert.equal(manifest.externally_connectable, undefined);
-  for (const js of ["stats.js","round.js","popup.js","review.js","service-worker.js","insights.js","graph.js","progress.js"]) {
+  for (const js of readdirSync(new URL("../extension/",import.meta.url)).filter(name=>name.endsWith(".js"))) {
     assert.doesNotMatch(file(js), /\bfetch\(|XMLHttpRequest|WebSocket|storage\.sync|sendBeacon/);
-    if (js!=="service-worker.js") assert.doesNotMatch(file(js), /sendNativeMessage|connectNative/);
+    if (js!==manifest.background.service_worker) assert.doesNotMatch(file(js), /sendNativeMessage|connectNative/);
   }
 });
 test("Clean answer prefixes never count as a mistake", () => {
@@ -103,7 +103,7 @@ function background() {
     get:async key=>structuredClone(key ? Object.fromEntries([].concat(key).map(k=>[k,saved[k]])) : saved),
     set:async items=>Object.assign(saved,structuredClone(items))
   };
-  const worker = runInNewContext(file("service-worker.js")+"\n({enqueue,sendScores})", {ZPrac:q, URL, URLSearchParams, Date:Clock, importScripts:()=>{},
+  const worker = runInNewContext(file("training.js")+"\n"+file("worker.js")+"\n({enqueue,sendScores})", {ZPrac:q, URL, URLSearchParams, Date:Clock, importScripts:()=>{},
     self:{addEventListener(){}}, chrome:{runtime,alarms,storage:{local}}});
   const send = (msg,sender) => new Promise(resolve=>{
     if(!message(msg,sender,resolve)) resolve(null);
@@ -323,5 +323,115 @@ test("Removing the last pending score clears its retry and preserves the last su
   bg.scheduled.set("daily-scores",bg.now());
   await bg.startup();
   assert.deepEqual(bg.saved.backup,{rows:[],due:null,last});
+  assert.equal(bg.scheduled.size,0);
+});
+
+const trainingPage={url:"chrome-extension://test/training.html?date=2027-01-01"};
+const mark=(id,exclude=true)=>({action:"exclude",id:String(id),exclude});
+test("Reversible exclusion removes an accepted 25 from analytics and future uploads without losing its answers",async()=>{
+  const bg=background();
+  const distract=timed(2,25);
+  distract.round.splits=[{solved:false,ms:5000,attempts:[{value:"20"}]}];
+  await bg.send(timed(1,35),game);
+  await bg.send(distract,game);
+  await bg.send(timed(3,40),game);
+  for (const sender of [trainingPage,review]) assert.equal((await bg.send(mark(2),sender)).ok,true);
+  assert.deepEqual(bg.saved.history.map(r=>r.id),["3","1"]);
+  assert.deepEqual(bg.saved.excluded.map(r=>r.id),["2"]);
+  assert.deepEqual(bg.saved.backup.rows.map(r=>r.id),["1","3"]);
+  assert.deepEqual(bg.saved["questions:2"],distract.round.splits);
+  assert.equal((await bg.send(distract,game)).manual,true);
+  assert.equal((await bg.send(mark(2,false),trainingPage)).ok,true);
+  assert.deepEqual(bg.saved.history.map(r=>r.id),["3","2","1"]);
+  assert.deepEqual(bg.saved.excluded,[]);
+  assert.equal(bg.saved.backup.removals?.length||0,0);
+  assert.deepEqual(bg.saved.backup.rows.map(r=>r.id).sort(),["1","2","3"]);
+});
+
+test("Only the selected timed score changes, even if removed during upload and restored during deletion",async()=>{
+  const bg=background();
+  for(const id of [1,2])await bg.send(timed(id,25),game);
+  bg.advance(5*hour);
+  const sent=[];
+  const sendWhile=async(action)=>{
+    let finish,started;
+    const ready=new Promise(r=>started=r);
+    bg.runtime.sendNativeMessage=async(_,body)=>new Promise(r=>{sent.push(structuredClone(body));finish=r;started()});
+    const flight=bg.run();
+    await ready;
+    await bg.send(action,review);
+    finish({ok:true});
+    await flight;
+  };
+  await sendWhile(mark(2));
+  assert.deepEqual(bg.saved.backup.rows,[]);
+  assert.deepEqual(bg.saved.backup.removals.map(r=>r.id),["2"]);
+  assert.equal(bg.saved.backup.due,new Date(2026,10,20).getTime());
+  bg.advance(24*hour);
+  await sendWhile(mark(2,false));
+  assert.deepEqual(sent[1].scores,[]);
+  assert.deepEqual(sent[1].remove,[sent[0].scores[1]]);
+  assert.equal(bg.saved.backup.removals.length,0);
+  assert.deepEqual(bg.saved.backup.rows.map(r=>r.id),["2"]);
+});
+
+test("A removal alone survives a failed sync and retry. The under-20 rule cannot be undone.",async()=>{
+  const bg=background();
+  await bg.send(timed(1,25),game);
+  await bg.send(timed(2,19),game);
+  assert.equal((await bg.send(mark(2,false),review)).ok,false);
+  assert.equal(await bg.send(mark(1),{url:"https://example.org/"}),null);
+  bg.advance(5*hour);
+  await bg.run();
+  await bg.send(mark(1),game);
+  const sent=[];
+  bg.runtime.sendNativeMessage=async(_,body)=>{sent.push(structuredClone(body));return {ok:sent.length>1}};
+  await bg.run();
+  assert.equal(sent.length,0);
+  bg.advance(24*hour);
+  await bg.startup();await bg.run();
+  assert(bg.saved.backup.error);
+  await bg.send({action:"retryBackup"},popup);
+  assert.deepEqual(sent[0],sent[1]);
+  assert.equal(sent[0].remove[0].id,"1");
+  assert.deepEqual(Object.keys(sent[0].remove[0]).sort(),["day","id","ops","score","seconds"]);
+  assert.equal(bg.scheduled.size,0);
+  assert.equal(bg.saved.excluded.length,1);
+});
+
+test("The game result gives concrete pace feedback, preserves an interruption flag and recognizes recurring drops",async()=>{
+  const bg=background();
+  const simulate=async(day,scores,away=0)=>{
+    let result;
+    for (const [i,score] of scores.entries()) {
+      const msg=timed(new Date(2026,10,day,9,2*i).getTime(),score);
+      msg.round.activeMs=120000-(i===scores.length-1?away:0);
+      result=await bg.send(msg,game);
+    }
+    return result.hint;
+  };
+  for(let d=1;d<=5;d++){
+    const tip=await simulate(d,[31,33,32,26,28,27],d===5?7000:0);
+    assert.match(tip,/32 → 27/);
+    if (d===5) assert.match(tip,/11m 53s on 2026-11-05.*7s away/);
+    else assert.match(tip,/break/);
+  }
+  const plan=await simulate(6,[33,33,33,33,33,33]);
+  assert.match(plan,/often dips by 12m/);
+});
+
+test("Excluding and restoring a drill is local and never affects timed score publication",async()=>{
+  const bg=background();
+  const msg=finish(1);
+  msg.action="redo";
+  msg.round.redo={of:"a",size:2};
+  msg.round.score=2;
+  await bg.send(msg,review);
+  const before=structuredClone(bg.saved.backup);
+  assert.equal((await bg.send(mark(1),trainingPage)).ok,true);
+  assert.equal(bg.saved.history.length,0);
+  assert.equal((await bg.send(mark(1,false),review)).ok,true);
+  assert.equal(bg.saved.history.length,1);
+  assert.deepEqual(bg.saved.backup,before);
   assert.equal(bg.scheduled.size,0);
 });

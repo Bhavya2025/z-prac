@@ -2,7 +2,7 @@
 .controls { display:flex; gap:12px; max-width:62% }
 .controls label { display:flex; flex-direction:column; font-size:13px; gap:5px; font-weight:550 }
 .controls label:last-child { flex:none }
-select,#target { font:550 14px system-ui; padding:9px 12px; background:white; color:var(--ink); border-radius:9px; border:1px solid #c8d4e6 }
+select,#target { font:550 14px "DM Sans",system-ui; padding:9px 12px; background:white; color:var(--ink); border-radius:9px; border:1px solid #c8d4e6 }
 select { max-width:min(410px,38vw); text-overflow:ellipsis; cursor:pointer; padding-right:6px }
 .metrics dd { margin-block:5px }
 .metrics small { font-size:13px; font-weight:400; letter-spacing:normal; line-height:1.45 }

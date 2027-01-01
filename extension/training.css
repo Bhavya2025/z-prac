@@ -1,0 +1,178 @@
+.page-title { margin:0 0 21px; flex-wrap:wrap }
+.date-tools,.date-field,.quiet,.selection,.session-meta { font-size:14px }
+.date-field,.quiet,.date-field button,.week-top button,.signal,.dial-wrap,.dial,.log-line,.checkbox,#toast { display:flex; align-items:center }
+.date-field,.quiet { background:white; border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow) }
+.date-field button,.week-top button { padding:10px 7px; border-radius:8px; color:var(--ink) }
+.date-field button:enabled:hover,.week-top button:enabled:hover,.quiet:hover { background:var(--soft); text-decoration:none }
+input,select { font:inherit; color:var(--ink); border:1px solid #cbd4e1; border-radius:9px; background:white; padding:8px 10px }
+input[type=date] { font-weight:640; border:0; width:153px; padding:7px; text-align:center; cursor:pointer }
+input::-webkit-calendar-picker-indicator { cursor:pointer }
+button#settings { display:flex; margin:0; font-size:13px; padding:8px 11px; gap:7px; color:var(--ink) }
+.quiet .icon { width:15px; height:15px }
+.training-grid { display:grid; grid-template-columns:minmax(352px, 1fr) minmax(0,1.73fr); gap:20px }
+.training-grid .panel,.journal { padding:22px 24px }
+h2 { font-size:20px; letter-spacing:-.66px }
+h3 { font-size:15px; font-weight:650; letter-spacing:-.28px }
+.dial-wrap { justify-content:space-between; gap:22px; margin:20px 0 12px }
+.dial { position:relative; width:42%; max-width:151px; aspect-ratio:1; justify-content:center; flex:none }
+.dial svg { width:100%; transform:rotate(-90deg); overflow:visible }
+.dial circle { fill:none; stroke-width:10; stroke-linecap:round; stroke:#e8edf6 }
+#timedArc { stroke:var(--blue) }
+#redoArc { stroke:#139d81 }
+.dial > div { position:absolute; text-align:center; display:grid; gap:2px }
+.dial strong { font-size:clamp(25px,2.3vw,31px); letter-spacing:-1.35px; line-height:1.1 }
+.dial span { font-size:13px; color:var(--muted) }
+.time-list { display:block; flex:1 }
+.time-list div { display:flex; align-items:center; justify-content:space-between; gap:7px; padding:8px 0 }
+.time-list dt { display:flex; align-items:center; gap:7px; font-size:13px }
+.time-list div:not(:last-child) dt::before { content:""; width:8px; height:8px; border-radius:3px; background:var(--blue) }
+.time-list div:nth-child(2) dt::before { background:#139d81 }
+.time-list div:last-child { border-top:1px solid var(--line); margin-top:4px; padding-top:12px }
+.time-list dd { margin:0; font-size:16px; letter-spacing:-.45px; text-align:right }
+#remaining { font-size:13px; min-height:21px }
+.week-top { margin:17px 0 3px; padding-top:9px; border-top:1px solid var(--line) }
+.week-top h3 { font-size:14px }
+#days { display:flex; gap:4px; position:relative; justify-content:space-between }
+#days button { display:flex; flex-direction:column; align-items:center; gap:6px; flex:1; padding:6px 2px; border-radius:9px; font-size:12px; color:var(--muted) }
+#days button:hover:enabled,#days [aria-pressed=true] { background:var(--soft); text-decoration:none; color:var(--blue) }
+#days i { width:min(18px,65%); height:62px; display:flex; justify-content:flex-end; flex-direction:column; background:#eef1f7; border-radius:5px; overflow:hidden }
+#days i::before,#days i::after { content:""; width:100%; flex:none; height:var(--redo); background:#22aa90 }
+#days i::after { height:var(--timed); background:#7796ed }
+#days [aria-pressed=true] i::after { background:var(--blue) }
+#days .short { color:var(--ink); font-weight:690 }
+#days [aria-pressed=true] .short { color:var(--blue) }
+.session,.next-drill,.returns,#sessionInfo { display:flex; flex-direction:column }
+.session .section-head,.practice-time > .row:first-child { min-height:37px }
+.section-head { flex-wrap:wrap; gap:9px }
+#session { max-width:63%; font-size:13px; font-weight:620; padding:7px 10px; text-overflow:ellipsis }
+#sessionInfo,#sessionGraph { flex:1 }
+.session-meta { color:var(--muted); margin:8px 0 15px; font-size:13px; flex-wrap:wrap; gap:5px 15px }
+.session-meta span:last-child { overflow-wrap:anywhere }
+.signal { gap:13px; background:#edf3ff; color:#153eaf; padding:13px 16px; border-radius:11px }
+.signal .icon { width:25px; height:25px }
+.signal.good { background:#e5f8f0; color:#05664e }
+.signal.caution { background:#fff2df; color:#903b07 }
+.signal strong { font-weight:740; font-size:16px; letter-spacing:-.4px }
+.signal p { color:inherit; font-size:13px; margin-top:2px }
+#change { display:inline-block; font-weight:620; font-size:13px; margin-left:10px }
+#sessionGraph { display:grid; min-height:209px }
+#sessionGraph .line-plot { height:auto; margin:28px 20px 35px 37px; min-height:142px }
+.selection { border-top:1px solid var(--line); padding-top:14px; gap:7px 14px; flex-wrap:wrap }
+.selection span { color:var(--muted) }
+.selection b { color:var(--ink) }
+.empty { text-align:center; margin:auto; max-width:345px; padding-block:30px }
+.empty h3 { font-size:19px; margin-top:12px }
+.empty .icon { width:42px; height:42px; color:var(--blue) }
+.empty a { display:inline-block; font-size:14px; margin-top:13px }
+.next-drill { background:#152449; color:white; border-color:#152449; align-items:start }
+.next-drill .row { width:100% }
+.next-drill .icon { color:#7de0ce; width:23px; height:23px }
+#drillInfo { margin-block:12px 19px }
+#drillInfo p { color:#d5def4; line-height:1.55 }
+#drillInfo b { color:#93e7cf; font-size:13px; font-weight:620 }
+#drillInfo strong { display:block; font-size:26px; letter-spacing:-.9px; margin-block:10px 1px; overflow-wrap:anywhere }
+#drillInfo small { color:#c1cfee; margin-top:10px }
+#drill { margin-top:auto; background:white; color:#182d5d; border:0; padding:10px 15px }
+#drill:focus-visible { outline-color:#86def0 }
+#drill:hover { background:#d9e9ff }
+.returns .filter button { font-size:13px; padding-inline:12px }
+#pattern h3 { margin:15px 0 3px; font-size:16px }
+#pattern p { line-height:1.5; font-size:13px }
+#pattern .segments { display:grid; grid-template-columns:repeat(auto-fit,minmax(97px,1fr)); margin-top:17px; gap:12px }
+#pattern .segments[tabindex] { max-height:340px; overflow:auto }
+#pattern .segments > div { border-top:3px solid #d5deed; padding:9px 0 0 }
+#pattern .segments .gain { border-color:#139d81 }
+#pattern .segments .loss { border-color:#e2833e }
+#pattern span,#pattern small { color:var(--muted); font-size:12px }
+#pattern strong { display:block; margin-top:3px; font-size:20px; letter-spacing:-.5px }
+#pattern .foot { margin-top:13px; font-size:12px }
+.journal { margin-top:20px }
+#count { font-size:14px; color:var(--muted); font-weight:530; margin-left:5px }
+.journal > p { font-size:13px }
+#log { margin-top:15px }
+.log-line { gap:18px; padding:13px 0; border-top:1px solid var(--line); font-size:14px }
+.log-line > a:first-child { flex:1.5; color:var(--ink); font-size:14px }
+.log-line > span { flex:1; color:var(--muted) }
+.log-line strong { font-size:18px; letter-spacing:-.5px; color:var(--ink); margin-right:4px }
+.log-line small { font-size:12px; font-weight:470; margin:2px 0 0 }
+.log-line .away { color:var(--warm); font-weight:600 }
+.log-line .exclude { font-size:13px; min-width:84px; padding:8px 12px; flex:none }
+#emptyLog { text-align:center; margin-top:22px; font-size:15px }
+.method { margin:24px auto; color:var(--muted); font-size:14px }
+summary { cursor:pointer; color:var(--ink); font-weight:620; padding-block:8px }
+.method p { max-width:950px; margin-bottom:12px }
+#toast { position:fixed; z-index:3; bottom:22px; left:50%; transform:translateX(-50%); background:#152449; color:white; font-size:14px;
+  gap:10px; border-radius:12px; width:max-content; max-width:92%; box-shadow:0 6px 24px #14234230; padding:10px 12px 10px 17px }
+#toast button { color:white; flex:none }
+#toast button:focus-visible { outline-color:white }
+#undo { text-decoration:underline }
+dialog { border:0; border-radius:17px; box-shadow:0 15px 50px #0818322d; width:min(420px,92%); padding:25px; color:var(--ink) }
+dialog::backdrop { background:#111e3955 }
+#goalForm { display:grid; gap:14px }
+#goalForm .button { margin-top:6px }
+#goalForm label { font-weight:600; color:var(--ink) }
+#goalForm #goal { margin-top:-6px; width:100% }
+#goalForm p { font-size:13px }
+.checkbox { gap:9px }
+.checkbox input { width:17px; height:17px; accent-color:var(--blue); margin:0 }
+#error { color:var(--warm) }
+@media(max-width:1130px) {
+  .training-grid { gap:14px; grid-template-columns:minmax(327px,1fr) minmax(0,1.5fr) }
+  .training-grid .panel,.journal { padding:18px }
+  .dial-wrap { gap:14px }
+  .dial { width:40% }
+  .time-list dd { font-size:14px }
+  .time-list dt { font-size:12px }
+  .dial strong { font-size:23px }
+  .dial span { font-size:12px }
+}
+@media(max-width:900px) {
+  .training-grid { grid-template-columns:minmax(0,1fr) }
+  .dial-wrap { justify-content:center; gap:30px }
+  .dial { width:136px }
+  .time-list { max-width:240px }
+  .week-top { margin-top:10px }
+  #remaining { text-align:center }
+  #days i { height:43px }
+  #days button { padding-block:4px; gap:4px }
+  .journal .filter { width:auto }
+  .log-line { gap:10px }
+}
+@media(max-width:680px) {
+  .training-grid .panel,.journal { padding:16px }
+  .page-title { gap:13px; margin-bottom:14px }
+  .date-tools { justify-content:space-between; width:100% }
+  .date-tools #today { padding-left:0 }
+  .section-head .filter { width:100% }
+  .journal .filter button { font-size:13px }
+  .journal > p { margin-top:12px }
+  .log-line { display:grid; grid-template-columns:1.4fr 1fr auto; gap:3px 10px; font-size:13px }
+  .log-line > span:nth-child(3) { grid-column:1; grid-row:2 }
+  .log-line > span:nth-child(4) { grid-column:2; grid-row:2 }
+  .log-line > button { grid-column:3; grid-row:1 / 3 }
+  .log-line strong { font-size:16px }
+  .log-line > a:first-child { font-size:13px }
+  #session { max-width:100%; padding-inline:6px }
+  .dial-wrap { gap:16px; margin-top:14px }
+  .dial { width:40%; max-width:132px }
+  #remaining { margin:0; font-size:12px }
+  .signal { padding:12px; gap:8px }
+  .signal .icon { display:none }
+  .session-meta { font-size:12px }
+  #sessionGraph .line-plot { margin-inline:28px 13px }
+  .selection { font-size:13px }
+  #change { display:block; margin:2px 0 }
+  #pattern .segments { grid-template-columns:repeat(2,1fr) }
+  #days { gap:1px }
+  #toast { bottom:10px; padding:8px 6px 8px 12px; gap:3px }
+  .date-field button,.week-top button { padding-inline:10px }
+}
+@media(max-width:374px) {
+  .dial-wrap { gap:10px }
+  .time-list dd { font-size:13px }
+  .dial strong { font-size:21px }
+  .dial span { font-size:11px }
+  .journal .filter button { font-size:12px }
+  .log-line { gap:6px }
+  .log-line .exclude { min-width:70px; padding:8px }
+}
